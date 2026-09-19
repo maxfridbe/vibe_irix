@@ -355,3 +355,7 @@ jobs share the event loop; network access is subject to CORS and rejects redirec
 - **REQ-APP-TEAPOT-001**: Launch glteapot from the catalog/toolchest using the public TypeScript GL/canvas/settings modules; include solid/wireframe rendering, rotation controls, Slow mode, and attributed upstream vector icon/geometry.
 - **REQ-TERM-WASM-001**: Run BusyBox applets inside a bounded WASI interpreter behind Rust virtual filesystem services, without ambient host shell or socket access.
 - **REQ-TERM-WASM-002**: Start Winterm with irixfetch; support limited quoted commands, text pipelines, redirects and per-window working directories, with explicit full-shell limitations.
+
+- **REQ-INPUT-ANDROID-001**: Treat Android IME committed LF/CRLF as Enter, finish composition before keyboard editing, and preserve multiline text entry.
+- **REQ-ANIM-002**: Script animation deadlines must progress under continuous pointer input; process bounded input batches before painting once.
+- **REQ-PREF-ANDROID-001**: Android settings use visible `Xdefaults` in the granted folder, preserving the X-resources format and importing legacy `.Xdefaults`; create defaults immediately and refresh mount availability after granting access.

@@ -23,6 +23,19 @@ fn preferences_survive_restart_in_the_mapped_directory() {
     let mut autosave = Autosave::default();
     autosave.update(&mut desktop, [390., 844.], 0.);
     assert_eq!(desktop.ui_scale, 0.6);
+    assert!(
+        mount::request(
+            "read",
+            &format!(
+                "{}/{}",
+                mount::writable_directory(),
+                vibe_irix::preferences::FILE
+            ),
+            None
+        )
+        .is_ok(),
+        "create defaults on first update, without requiring another interaction"
+    );
     use vibe_irix::preferences::scripts;
     scripts::access("/tmp/app.ts", "set", "angle", serde_json::json!(42)).unwrap();
     desktop.ui_scale = 0.45;

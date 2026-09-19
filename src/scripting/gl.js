@@ -16,7 +16,10 @@ const gl=(()=>{
     const stack=()=>matrices.get(mode);
     const mult=m=>{outside();finite(...m);const s=stack();s[s.length-1]=multiply(s[s.length-1],m);combined=null;};
     const mix=(a,b,t)=>({p:a.p.map((v,j)=>v+(b.p[j]-v)*t),c:a.c.map((v,j)=>v+(b.c[j]-v)*t)});
+    const inside=v=>v.p[3]>0 && Math.abs(v.p[0])<=v.p[3] && Math.abs(v.p[1])<=v.p[3] && Math.abs(v.p[2])<=v.p[3];
     function clip(poly){
+      // Most workstation geometry is fully in view; avoid six clipping allocations.
+      if(poly.every(inside))return poly;
       for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
         const output=[];
         for(let i=0;i<poly.length;i++){

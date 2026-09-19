@@ -4,7 +4,12 @@ use serde::{Deserialize, Serialize};
 
 pub mod scripts;
 
-pub const FILE: &str = ".Xdefaults";
+// Android file browsers commonly hide dotfiles; keep the X-resources format visible.
+pub const FILE: &str = if cfg!(target_os = "android") {
+    "Xdefaults"
+} else {
+    ".Xdefaults"
+};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
@@ -150,14 +155,28 @@ impl Autosave {
             self.location = location;
             self.saved.clear();
             scripts::load("");
-            if let Ok(value) = mount::request("read", &path, None)
+            let stored = mount::request("read", &path, None);
+            let migrating = FILE != ".Xdefaults" && stored.is_err();
+            let stored = if migrating {
+                mount::request(
+                    "read",
+                    &format!("{}/.Xdefaults", mount::writable_directory()),
+                    None,
+                )
+            } else {
+                stored
+            };
+            if let Ok(value) = stored
                 && let Some(text) = value.as_str()
             {
                 scripts::load(text);
                 match Preferences::decode(text) {
                     Ok(settings) => {
                         settings.apply(desktop);
-                        self.saved = settings.encode();
+                        if !migrating {
+                            self.saved = settings.encode();
+                            scripts::append(&mut self.saved);
+                        }
                     }
                     Err(error) => {
                         desktop.notice = format!("{FILE}: {error}");
@@ -175,7 +194,9 @@ impl Autosave {
             self.observed = current.clone();
             self.changed_at = now;
         }
-        if current != self.saved && now - self.changed_at >= 0.5 {
+        if current != self.saved
+            && ((self.saved.is_empty() && now >= self.changed_at) || now - self.changed_at >= 0.5)
+        {
             match mount::request("write", &path, Some(&current)) {
                 Ok(_) => self.saved = current,
                 Err(error) => {

@@ -109,3 +109,12 @@ This revision was not built/tested on an Android device or run on Windows/macOS.
 Full GL depth/lighting/textures and a complete BusyBox ash/PTY/process model are
 explicitly outside the implemented experimental subset; see LLM-SCRIPTING.md
 and WINTERM.md. The committed bundle export follows this source commit.
+
+## Android feedback — v26.0919.02
+
+- [x] Normalize soft-keyboard committed newlines to Enter; preserve multiline editing.
+- [x] Submit Winterm commands without depending solely on focus loss.
+- [x] Create preferences immediately; use visible `Xdefaults` on Android, migrating existing `.Xdefaults` without deleting it.
+- [x] Recheck Android folder availability after a storage grant; show the exact settings path.
+- [x] Give script animation an independent deadline; batch input before painting and fast-path in-view GL triangles.
+- [ ] Verify teapot interaction, Samsung keyboard Enter, and Xdefaults persistence on the physical phone.

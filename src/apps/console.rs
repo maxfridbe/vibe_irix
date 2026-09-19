@@ -77,7 +77,10 @@ fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
             w.history_cursor = (w.history_cursor + 1).min(w.history.len());
             w.input = w.history.get(w.history_cursor).cloned().unwrap_or_default();
         }
-        if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        if !w.terminal.busy()
+            && (response.has_focus() || response.lost_focus())
+            && ui.input(|i| i.key_pressed(Key::Enter))
+        {
             let line = std::mem::take(&mut w.input);
             if line.trim().is_empty() {
                 response.request_focus();

@@ -84,11 +84,20 @@ impl Engine {
         self.snapshot()
     }
     pub fn event(&mut self, event: &Event) -> Result<Snapshot, String> {
+        self.advance(std::slice::from_ref(event), false)
+    }
+    /// Dispatch a bounded input batch before painting once; timers cannot be starved by input.
+    pub fn advance(&mut self, events: &[Event], tick: bool) -> Result<Snapshot, String> {
         super::wasm::reset_budget(&self.context)?;
-        let payload = serde_json::to_string(event).map_err(|e| e.to_string())?;
-        self.context
-            .eval(Source::from_bytes(&format!("__bridge.dispatch({payload})")))
-            .map_err(|e| e.to_string())?;
+        for event in events {
+            let payload = serde_json::to_string(event).map_err(|e| e.to_string())?;
+            self.context
+                .eval(Source::from_bytes(&format!("__bridge.dispatch({payload})")))
+                .map_err(|e| e.to_string())?;
+        }
+        if tick {
+            return self.tick();
+        }
         self.snapshot()
     }
     pub fn pending(&self) -> usize {

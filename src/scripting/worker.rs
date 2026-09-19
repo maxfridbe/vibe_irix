@@ -41,18 +41,17 @@ pub(super) fn start(
                 return;
             }
             loop {
+                let mut events = Vec::new();
                 for _ in 0..16 {
                     match input.try_recv() {
-                        Ok(Some(event)) => {
-                            if !send(&output, engine.event(&event)) {
-                                return;
-                            }
-                        }
+                        Ok(Some(event)) => events.push(event),
                         Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => return,
                         Err(std::sync::mpsc::TryRecvError::Empty) => break,
                     }
                 }
-                if engine.pending() > 0 && !send(&output, engine.tick()) {
+                if (!events.is_empty() || engine.pending() > 0)
+                    && !send(&output, engine.advance(&events, true))
+                {
                     return;
                 }
                 crate::platform::web::pause(20).await;
@@ -82,19 +81,33 @@ pub(super) fn run(
         if !send(&output, engine.run_named(&source, &name)) {
             return;
         }
+        let interval = std::time::Duration::from_millis(33);
+        let mut deadline = std::time::Instant::now() + interval;
         loop {
-            match input.recv_timeout(std::time::Duration::from_millis(20)) {
-                Ok(Some(event)) => {
-                    if !send(&output, engine.event(&event)) {
-                        return;
-                    }
-                }
+            let mut events = Vec::new();
+            let timeout = deadline.saturating_duration_since(std::time::Instant::now());
+            match input.recv_timeout(timeout) {
+                Ok(Some(event)) => events.push(event),
                 Ok(None) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                    if engine.pending() > 0 && !send(&output, engine.tick()) {
-                        return;
-                    }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            }
+            // Bound each batch so continuous pointer traffic cannot postpone timers.
+            for _ in 0..63 {
+                match input.try_recv() {
+                    Ok(Some(event)) => events.push(event),
+                    Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => return,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => break,
                 }
+            }
+            let due = std::time::Instant::now() >= deadline;
+            if (!events.is_empty() || (due && engine.pending() > 0))
+                && !send(&output, engine.advance(&events, due))
+            {
+                return;
+            }
+            if due {
+                // Do not try to catch up missed frames after an expensive paint.
+                deadline = std::time::Instant::now() + interval;
             }
         }
     });
@@ -118,6 +131,46 @@ fn send(output: &Sender<Update>, result: Result<Snapshot, String>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn continuous_input_does_not_starve_animation() {
+        use super::*;
+        use std::{
+            sync::mpsc,
+            time::{Duration, Instant},
+        };
+        let (sender, input) = mpsc::channel();
+        let (output, receiver) = mpsc::channel();
+        start(999, VirtualSystem::default(), "/".into(), "animation.ts".into(),
+            "let ticks=0;const w=irix.createWindow({content:{type:'label',text:'0'}});function frame(){w.content.text=String(++ticks);app.requestFrame(frame);}app.requestFrame(frame);".into(), input, output).unwrap();
+        // Wait until startup, then keep the input queue nonempty during every paint.
+        loop {
+            if let Update::Result(result) = receiver.recv_timeout(Duration::from_secs(10)).unwrap()
+            {
+                result.unwrap();
+                break;
+            }
+        }
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let mut animated = false;
+        while Instant::now() < deadline {
+            for _ in 0..64 {
+                sender.send(Some(Event::resize(1, [400., 300.]))).unwrap();
+            }
+            if let Ok(Update::Result(result)) = receiver.recv_timeout(Duration::from_millis(5)) {
+                let snapshot = result.unwrap();
+                if snapshot.windows[0].content.text != "0" {
+                    animated = true;
+                    break;
+                }
+            }
+        }
+        sender.send(None).unwrap();
+        assert!(
+            animated,
+            "animation deadline must run even when input never becomes idle"
+        );
+    }
+
     #[test]
     fn worker_panics_are_reported_to_the_editor() {
         let (sender, receiver) = std::sync::mpsc::channel();

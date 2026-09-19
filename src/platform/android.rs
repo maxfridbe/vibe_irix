@@ -4,8 +4,6 @@ use jni::{
     objects::{JObject, JString, JValue},
 };
 use serde_json::{Value, json};
-use std::sync::OnceLock;
-static MOUNTED: OnceLock<bool> = OnceLock::new();
 fn call(method: &str, signature: &str, argument: Option<&str>) -> Result<Value, String> {
     let app = bevy::window::ANDROID_APP
         .get()
@@ -60,12 +58,10 @@ pub fn request(request: Value) -> Result<Value, String> {
         .ok_or_else(|| "Missing Android result".into())
 }
 pub fn mounted() -> bool {
-    *MOUNTED.get_or_init(|| {
-        request(json!({"op":"mounted"}))
-            .ok()
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false)
-    })
+    request(json!({"op":"mounted"}))
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
 }
 pub fn compatibility_graphics() -> bool {
     call("compatibilityGraphics", "()Z", None)

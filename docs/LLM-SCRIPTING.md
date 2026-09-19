@@ -676,3 +676,7 @@ in TypeScript, and reads desktop Slow mode every frame. It appears as `glteapot`
 in the Icon Catalog and Toolchest, without requiring an editor window. Its
 original icon is credited to BeOS/Haiku; this is an added cross-workstation demo,
 not a claim that Haiku's GLTeapot shipped with IRIX.
+
+Android stores the same X-resources settings in visible `Xdefaults` in the granted
+storage folder (`/mnt/android/Xdefaults` in the desktop), importing an existing
+`.Xdefaults` on first use. Other platforms retain `.Xdefaults`.

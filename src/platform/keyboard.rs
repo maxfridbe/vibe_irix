@@ -5,6 +5,34 @@ fn decode(batch: &str) -> Result<Vec<Event>, serde_json::Error> {
     let messages: Vec<(String, String)> = serde_json::from_str(batch)?;
     let mut events = Vec::new();
     for (kind, text) in messages {
+        // Samsung/Gboard may commit a newline instead of sending a key event.
+        // TextEdit::singleline discards text newlines, so normalize them to Enter.
+        if matches!(kind.as_str(), "text" | "commit") && text.contains(['\r', '\n']) {
+            let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+            let mut parts = normalized.split('\n').peekable();
+            let mut composing = kind == "commit";
+            while let Some(part) = parts.next() {
+                if composing {
+                    events.push(Event::Ime(ImeEvent::Commit(part.into())));
+                    events.push(Event::Ime(ImeEvent::Disabled));
+                    composing = false;
+                } else if !part.is_empty() {
+                    events.push(Event::Text(part.into()));
+                }
+                if parts.peek().is_some() {
+                    for pressed in [true, false] {
+                        events.push(Event::Key {
+                            key: Key::Enter,
+                            physical_key: None,
+                            pressed,
+                            repeat: false,
+                            modifiers: Modifiers::NONE,
+                        });
+                    }
+                }
+            }
+            continue;
+        }
         let event = match kind.as_str() {
             "text" => Event::Text(text),
             "enabled" => Event::Ime(ImeEvent::Enabled),
@@ -98,6 +126,60 @@ pub fn sync(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn soft_keyboard_newline_submits_singleline_and_edits_multiline() {
+        use bevy_egui::egui::{CentralPanel, Context, Id, RawInput, TextEdit};
+        for multiline in [false, true] {
+            let ctx = Context::default();
+            let id = Id::new("ime-enter");
+            let mut text = String::new();
+            ctx.memory_mut(|m| m.request_focus(id));
+            let mut submitted = false;
+            for batch in [r#"[["text","echo hello"]]"#, r#"[["text","\n"]]"#] {
+                let _ = ctx.run(
+                    RawInput {
+                        events: decode(batch).unwrap(),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        CentralPanel::default().show(ctx, |ui| {
+                            let edit = if multiline {
+                                TextEdit::multiline(&mut text)
+                            } else {
+                                TextEdit::singleline(&mut text)
+                            };
+                            let response = ui.add(edit.id(id));
+                            submitted |=
+                                response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                        });
+                    },
+                );
+            }
+            assert_eq!(submitted, !multiline);
+            assert_eq!(
+                text,
+                if multiline {
+                    "echo hello\n"
+                } else {
+                    "echo hello"
+                }
+            );
+        }
+        let mut events = decode(r#"[["commit","hello\r\n"],["disabled",""]]"#).unwrap();
+        assert!(matches!(
+            next_frame(&mut events)[0],
+            Event::Ime(ImeEvent::Commit(_))
+        ));
+        assert!(matches!(
+            next_frame(&mut events)[0],
+            Event::Key {
+                key: Key::Enter,
+                pressed: true,
+                ..
+            }
+        ));
+    }
 
     #[test]
     fn ime_messages_edit_a_focused_text_field() {

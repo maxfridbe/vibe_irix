@@ -135,7 +135,14 @@ pub(super) fn settings(ui: &mut Ui, d: &mut Desktop, actions: &mut Vec<Action>) 
                     actions.push(Action::LoadSession);
                 }
             });
-            ui.label("Appearance saves automatically in .Xdefaults in platform storage.");
+            ui.label(format!(
+                "Appearance saves automatically in {}/{}.",
+                crate::system::mount::writable_directory(),
+                crate::preferences::FILE
+            ));
+            if !crate::system::mount::available() {
+                ui.label("Choose a platform storage folder to save settings.");
+            }
             ui.label("Save Session also preserves virtual files and window positions.");
             ui.horizontal(|ui| {
                 if button(ui, "Reset appearance").clicked() {
