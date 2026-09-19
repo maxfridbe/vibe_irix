@@ -201,6 +201,7 @@ fn entries(index: usize) -> &'static [(&'static str, AppKind)] {
             ("File System Navigator", AppKind::Navigator),
             ("IRIS Showcase", AppKind::Showcase),
             ("Chess", AppKind::Chess),
+            ("glteapot", AppKind::Teapot),
         ],
         1 => &[("Open Selected", AppKind::Files)],
         2 => &[

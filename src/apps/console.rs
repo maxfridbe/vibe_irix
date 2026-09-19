@@ -5,6 +5,16 @@ const TEXT: Color32 = Color32::from_rgb(230, 230, 230);
 const CURSOR: Color32 = Color32::from_rgb(0, 255, 255);
 
 pub(super) fn console(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
+    if let Some(output) = w.terminal.poll(&mut d.system, &mut w.path) {
+        w.output.extend(output.lines().map(str::to_owned));
+        if w.output.len() > 1000 {
+            w.output.drain(..w.output.len() - 1000);
+        }
+    }
+    if w.terminal.busy() {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(25));
+    }
     let area = ui.available_rect_before_wrap();
     let over = ui.rect_contains_pointer(area);
     let tap = over
@@ -47,7 +57,8 @@ pub(super) fn console(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
 fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("indigo% ").monospace().size(13.).color(TEXT));
-        let response = ui.add(
+        let response = ui.add_enabled(
+            !w.terminal.busy(),
             TextEdit::singleline(&mut w.input)
                 .id(Id::new(("winterm-input", w.id)))
                 .font(FontId::monospace(13.))
@@ -68,12 +79,20 @@ fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
         }
         if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             let line = std::mem::take(&mut w.input);
+            if line.trim().is_empty() {
+                response.request_focus();
+                return;
+            }
             if line.trim() == "clear" {
                 w.output.clear();
             } else {
                 w.output.push(format!("indigo% {line}"));
-                let result = d.system.command(&line);
-                w.output.extend(result.lines().map(str::to_owned));
+                if let Err(error) = w
+                    .terminal
+                    .start(line.clone(), d.system.clone(), w.path.clone())
+                {
+                    w.output.push(error);
+                }
             }
             if !line.is_empty() {
                 w.history.push(line);

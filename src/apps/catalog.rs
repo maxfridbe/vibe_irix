@@ -26,6 +26,7 @@ pub(super) fn catalog(
                     | AppKind::Viewer
                     | AppKind::Showcase
                     | AppKind::Chess
+                    | AppKind::Teapot
                     | AppKind::Help
             ),
             1 => matches!(

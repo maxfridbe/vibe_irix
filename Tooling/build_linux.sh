@@ -9,6 +9,7 @@ out="$IRIX_PACKAGES/linux/$IRIX_VERSION/$profile"
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/$profile/vibe_irix" "$out/"
 cp version.txt LICENSE docs/PLATFORMS.md "$out/"
+python3 Tooling/package_notices.py "$out"
 cp docs/config/vibeirix.yml "$out/vibeirix.yml.example"
 tar -czf "$out/../vibe-irix-$IRIX_VERSION-linux-$(uname -m)-$profile.tar.gz" -C "$out" .
 echo "Linux package: $out"

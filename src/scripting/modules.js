@@ -3,8 +3,17 @@ const require = (() => {
   const cache=new Map();
   const pending=new Map();
   let total=0;
+  const settings=Object.freeze({
+    get executableKey(){return JSON.parse(__settings("identity","key","null"));},
+    getOS:key=>JSON.parse(__settings('os',String(key),'null')),
+    get:(key,fallback=null)=>{const value=JSON.parse(__settings('get',String(key),'null'));return value===null?fallback:value;},
+    set:(key,value)=>JSON.parse(__settings('set',String(key),JSON.stringify(value))),
+    delete:key=>JSON.parse(__settings('delete',String(key),'null')),
+  });
+  function builtin(name){if(name==='irix:settings')return settings;if(name==='irix:gl')return gl;}
   function importer(directory) {
     const load = function require(specifier) {
+      const built=builtin(specifier);if(built)return built;
       let file=JSON.parse(__readModule(String(specifier),directory,false));
       if(cache.has(file.filename)) return cache.get(file.filename).exports;
       file=JSON.parse(__readModule(String(specifier),directory,true));
@@ -21,6 +30,7 @@ const require = (() => {
       }
     };
     load.async = specifier => {
+      const built=builtin(specifier);if(built)return Promise.resolve(built);
       let file;
       try {file=JSON.parse(__readModule(String(specifier),directory,false));}
       catch(error){return Promise.reject(error);}

@@ -17,6 +17,7 @@ pub enum AppKind {
     ShowcaseTools,
     Script,
     Chess,
+    Teapot,
     Settings,
     Desks,
     System,
@@ -25,7 +26,7 @@ pub enum AppKind {
 }
 impl AppKind {
     /// Launchable applications; owned tool windows are registered separately.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Files,
         Self::Catalog,
         Self::Navigator,
@@ -37,6 +38,7 @@ impl AppKind {
         Self::Audio,
         Self::Showcase,
         Self::Chess,
+        Self::Teapot,
         Self::Settings,
         Self::Desks,
         Self::System,
@@ -58,6 +60,7 @@ impl AppKind {
             Self::ShowcaseTools => "Showcase Master Gizmo",
             Self::Script => "TypeScript Window",
             Self::Chess => "Chess",
+            Self::Teapot => "glteapot",
             Self::Settings => "Desktop Settings",
             Self::Desks => "Desk Overview",
             Self::System => "System Manager",
@@ -68,6 +71,8 @@ impl AppKind {
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct ShellWindow {
+    #[serde(skip)]
+    pub terminal: crate::terminal::Session,
     #[serde(default)]
     pub policy: crate::window_policy::Policy,
     #[serde(default)]
@@ -307,11 +312,19 @@ impl Desktop {
             buffer: String::new(),
             dirty: false,
             input: String::new(),
-            output: vec![
-                "IRIX Release 6.5 • indigo".into(),
-                "Virtual workstation ready. Type help for commands.".into(),
-                String::new(),
-            ],
+            output: if kind == AppKind::Console {
+                crate::terminal::irixfetch()
+                    .lines()
+                    .map(str::to_owned)
+                    .collect()
+            } else {
+                vec![
+                    "IRIX Release 6.5 • indigo".into(),
+                    "Virtual workstation ready. Type help for commands.".into(),
+                    String::new(),
+                ]
+            },
+            terminal: Default::default(),
             history: vec![],
             history_cursor: 0,
             tab: 0,
@@ -427,7 +440,8 @@ impl Desktop {
     pub fn from_snapshot(s: &str) -> Result<Self, String> {
         let mut d: Self = serde_json::from_str(s).map_err(|e| e.to_string())?;
         // Executable contexts are transient; restoring a session never runs code.
-        d.windows.retain(|w| w.kind != AppKind::Script);
+        d.windows
+            .retain(|w| !matches!(w.kind, AppKind::Script | AppKind::Teapot));
         if d.active
             .is_some_and(|id| !d.windows.iter().any(|w| w.id == id))
         {

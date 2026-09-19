@@ -3,6 +3,10 @@ use serde::Deserialize;
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 pub enum Draw {
+    Mesh {
+        points: Vec<[f32; 2]>,
+        colors: Vec<[u8; 4]>,
+    },
     Save,
     Restore,
     Path {
@@ -40,6 +44,12 @@ pub fn validate(commands: &[Draw]) -> Result<(), String> {
     let mut depth = 0;
     for command in commands {
         let points: &[[f32; 2]] = match command {
+            Draw::Mesh { points, colors } => {
+                if points.len() != 3 || colors.len() != 3 {
+                    return Err("GL mesh requires three colored vertices".into());
+                }
+                points
+            }
             Draw::Save => {
                 depth += 1;
                 if depth > 32 {

@@ -10,5 +10,6 @@ out="$IRIX_PACKAGES/macos/$IRIX_VERSION/$profile"
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/$profile/vibe_irix" "$out/"
 cp version.txt LICENSE docs/PLATFORMS.md "$out/"
+python3 Tooling/package_notices.py "$out"
 tar -czf "$out/../vibe-irix-$IRIX_VERSION-macos-$(uname -m)-$profile.tar.gz" -C "$out" .
 echo "macOS package: $out (unsigned)"

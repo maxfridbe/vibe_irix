@@ -37,6 +37,15 @@ fn winterm_focus_types_executes_and_recalls_command() {
     h.frame(vec![Event::Text("echo hello".into())]);
     assert_eq!(h.shell.desktop.window(id).input, "echo hello");
     h.key(Key::Enter, Modifiers::NONE);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while h.shell.desktop.window(id).terminal.busy() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "Winterm worker did not complete"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        h.frame(vec![]);
+    }
     assert!(
         h.shell
             .desktop

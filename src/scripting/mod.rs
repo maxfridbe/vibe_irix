@@ -9,6 +9,7 @@ mod jobs;
 mod modules;
 pub mod protocol;
 mod resources;
+mod settings;
 mod wasm;
 pub mod windows;
 mod worker;
@@ -20,6 +21,7 @@ use std::{
 };
 struct Run {
     editor: u64,
+    application: Option<AppKind>,
     sender: mpsc::Sender<Option<Event>>,
     receiver: Mutex<mpsc::Receiver<worker::Update>>,
     started: web_time::Instant,
@@ -69,6 +71,7 @@ impl Scripts {
                     id,
                     Run {
                         editor,
+                        application: None,
                         sender,
                         receiver: Mutex::new(receiver),
                         started: web_time::Instant::now(),
@@ -86,6 +89,27 @@ impl Scripts {
                 format!("Cannot start TypeScript worker: {e}"),
             ),
         }
+    }
+    pub fn start_application(
+        &mut self,
+        kind: AppKind,
+        path: &str,
+        source: &str,
+        desktop: &mut Desktop,
+    ) {
+        if let Some(run) = self.runs.values().find(|run| run.application == Some(kind)) {
+            if let Some(id) = run.windows.values().next() {
+                desktop.focus(*id);
+            }
+            return;
+        }
+        let editor = desktop.launch(AppKind::Editor);
+        desktop.window(editor).path = path.into();
+        self.start(editor, source.into(), desktop);
+        if let Some(run) = self.runs.get_mut(&self.next) {
+            run.application = Some(kind);
+        }
+        desktop.windows.retain(|w| w.id != editor);
     }
     pub fn stop(&mut self, editor: u64, desktop: &mut Desktop) {
         let ids: Vec<_> = self
@@ -112,10 +136,11 @@ impl Scripts {
     pub fn poll(&mut self, desktop: &mut Desktop, ctx: &bevy_egui::egui::Context) {
         let mut finished = Vec::new();
         for (&id, run) in &mut self.runs {
-            if !desktop
-                .windows
-                .iter()
-                .any(|w| w.id == run.editor && w.kind == AppKind::Editor)
+            if run.application.is_none()
+                && !desktop
+                    .windows
+                    .iter()
+                    .any(|w| w.id == run.editor && w.kind == AppKind::Editor)
             {
                 finished.push(id);
                 continue;
@@ -249,7 +274,7 @@ fn apply_snapshot(
         let window = if let Some(window) = run.windows.get(&spec.id) {
             *window
         } else {
-            let window = desktop.launch(AppKind::Script);
+            let window = desktop.launch(run.application.unwrap_or(AppKind::Script));
             let w = desktop.window(window);
             w.size = [spec.width, spec.height];
             run.windows.insert(spec.id, window);
@@ -304,6 +329,7 @@ mod lifecycle_tests {
             1,
             Run {
                 editor,
+                application: None,
                 sender,
                 receiver: Mutex::new(receiver),
                 started: web_time::Instant::now(),
@@ -349,6 +375,7 @@ mod lifecycle_tests {
                 1,
                 Run {
                     editor,
+                    application: None,
                     sender,
                     receiver: Mutex::new(receiver),
                     started: web_time::Instant::now() - std::time::Duration::from_secs(31),

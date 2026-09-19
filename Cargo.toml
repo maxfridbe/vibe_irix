@@ -1,6 +1,6 @@
 [package]
 name = "vibe_irix"
-version = "26.9.19+rev.0"
+version = "26.9.19+rev.1"
 edition = "2024"
 
 [dependencies]
@@ -14,6 +14,7 @@ boa_gc = "=0.21.1"
 boa_engine = { version = "=0.21.1", default-features = false, features = ["jsvalue-enum"] }
 chess = "=3.2.0"
 clay-layout = { path = "crates/clay-layout" }
+irix-kernel = { path = "crates/irix-kernel" }
 resvg = { version = "=0.45.1", default-features = false, features = ["text", "raster-images"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 bevy_egui = { version = "=0.31.1", default-features = false, features = ["default_fonts", "render"] }

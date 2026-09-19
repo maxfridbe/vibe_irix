@@ -2,6 +2,11 @@
 use crate::system::VirtualSystem;
 pub const DIRECTORY: &str = "/usr/people/guest/demos";
 pub const SCRIPTS: &[(&str, &str)] = &[
+    ("GLTeapot.ts", include_str!("../demos/GLTeapot.ts")),
+    (
+        "GL-workstation.ts",
+        include_str!("../demos/GL-workstation.ts"),
+    ),
     (
         "Canvas-animation.ts",
         include_str!("../demos/Canvas-animation.ts"),
@@ -45,6 +50,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("Database.ts", include_str!("../demos/Database.ts")),
 ];
 pub const MODULES: &[(&str, &str)] = &[
+    ("teapot-mesh.ts", include_str!("../demos/teapot-mesh.ts")),
     ("sqlite.ts", include_str!("../demos/sqlite.ts")),
     ("math.ts", include_str!("../demos/math.ts")),
 ];

@@ -110,7 +110,7 @@ interface FetchResponse {
   text(): Promise<string>; json(): Promise<any>; bytes(): Promise<Uint8Array>; arrayBuffer(): Promise<ArrayBuffer>;
 }
 declare function fetch(url: string,options?: FetchOptions): Promise<FetchResponse>;
-interface Require { (path: string): any; async(path: string): Promise<any>; }
+interface Require { (path:"irix:gl"):GLModule; (path:"irix:settings"):ScriptSettings; (path: string): any; async(path: string): Promise<any>; }
 declare const require: Require;
 declare const module: {exports: any};
 declare const exports: Record<string,any>;
@@ -173,6 +173,8 @@ interface CanvasModification extends Modification {
   setOnInput(value:(event:CanvasEvent)=>void):this;
 }
 interface CanvasContext {
+  getContext(kind:"gl",size?:CanvasSize):GLContext;
+  mesh(points:[number,number][],colors:[number,number,number,number][]):void;
   fillStyle:string;strokeStyle:string;lineWidth:number;fontSize:number;
   save():void;restore():void;translate(x:number,y:number):void;scale(x:number,y?:number):void;
   rotate(radians:number):void;resetTransform():void;
@@ -186,4 +188,35 @@ interface CanvasContext {
   clipRect(x:number,y:number,width:number,height:number):void;
   fillText(text:string,x:number,y:number):void;
   drawImage(source:string|ImageResource,x:number,y:number,width:number,height:number):void;
+}
+
+/** Early immediate-mode subset, not a full OpenGL/WebGL implementation. */
+interface GLConstants {
+  readonly POINTS:0; readonly LINES:1; readonly LINE_LOOP:2; readonly LINE_STRIP:3;
+  readonly TRIANGLES:4; readonly TRIANGLE_STRIP:5; readonly TRIANGLE_FAN:6; readonly QUADS:7;
+  readonly MODELVIEW:5888; readonly PROJECTION:5889; readonly COLOR_BUFFER_BIT:16384;
+}
+interface GLModule extends GLConstants { createContext(canvas:CanvasContext,size:CanvasSize):GLContext; }
+interface GLContext extends GLConstants {
+  matrixMode(mode:number):void; loadIdentity():void; multMatrixf(matrix:number[]):void;
+  pushMatrix():void; popMatrix():void; translatef(x:number,y:number,z:number):void;
+  scalef(x:number,y:number,z:number):void; rotatef(degrees:number,x:number,y:number,z:number):void;
+  ortho(left:number,right:number,bottom:number,top:number,near:number,far:number):void;
+  frustum(left:number,right:number,bottom:number,top:number,near:number,far:number):void;
+  viewport(x:number,y:number,width:number,height:number):void;
+  color3f(r:number,g:number,b:number):void; color4f(r:number,g:number,b:number,a:number):void;
+  clearColor(r:number,g:number,b:number,a:number):void; clear(mask:number):void;
+  lineWidth(width:number):void; begin(primitive:number):void; end():void;
+  vertex2f(x:number,y:number):void; vertex3f(x:number,y:number,z:number):void;
+}
+declare const gl: GLModule;
+type SettingValue = null | boolean | number | string | SettingValue[] | {[key:string]:SettingValue};
+interface ScriptSettings {
+  /** Derived from the executable's normalized VFS path; shared by its imported modules. */
+  readonly executableKey:string;
+  getOS(key:string):SettingValue;
+  get(key:string,fallback?:SettingValue):SettingValue;
+  /** Queues an in-memory update for desktop autosave; not a disk-flush acknowledgement. */
+  set(key:string,value:SettingValue):SettingValue;
+  delete(key:string):boolean;
 }

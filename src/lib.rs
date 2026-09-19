@@ -141,3 +141,5 @@ fn prepare_contacts(
 }
 
 pub mod window_policy;
+
+pub mod terminal;

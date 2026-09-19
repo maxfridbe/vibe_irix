@@ -19,6 +19,14 @@ impl Shell {
             Action::RunScript(id, source) => self.scripts.start(id, source, &mut self.desktop),
             Action::StopScript(id) => self.scripts.stop(id, &mut self.desktop),
             Action::ScriptEvent(run, event) => self.scripts.event(run, event),
+            Action::Launch(AppKind::Teapot) => {
+                self.scripts.start_application(
+                    AppKind::Teapot,
+                    "/usr/people/guest/demos/GLTeapot.ts",
+                    include_str!("../../demos/GLTeapot.ts"),
+                    &mut self.desktop,
+                );
+            }
             Action::Launch(kind) => {
                 self.desktop.launch(kind);
             }

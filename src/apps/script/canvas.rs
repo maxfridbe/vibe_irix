@@ -56,6 +56,17 @@ pub(super) fn show(
     for command in &node.drawing {
         let painter = ui.painter().with_clip_rect(clip);
         match command {
+            Draw::Mesh { points, colors } => {
+                let mut mesh = bevy_egui::egui::Mesh::default();
+                for (p, c) in points.iter().zip(colors) {
+                    mesh.colored_vertex(
+                        rect.min + vec2(p[0], p[1]),
+                        Color32::from_rgba_unmultiplied(c[0], c[1], c[2], c[3]),
+                    );
+                }
+                mesh.add_triangle(0, 1, 2);
+                painter.add(Shape::mesh(mesh));
+            }
             Draw::Save => stack.push(clip),
             Draw::Restore => {
                 if let Some(saved) = stack.pop() {

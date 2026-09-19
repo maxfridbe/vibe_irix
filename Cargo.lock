@@ -2960,6 +2960,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "irix-kernel"
+version = "0.1.0"
+dependencies = [
+ "wasmi",
+ "web-time",
+]
+
+[[package]]
 name = "itertools"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6047,7 +6055,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vibe_irix"
-version = "26.9.19+rev.0"
+version = "26.9.19+rev.1"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -6061,6 +6069,7 @@ dependencies = [
  "getrandom 0.3.4",
  "htmd",
  "image",
+ "irix-kernel",
  "jni 0.21.1",
  "js-sys",
  "markup5ever_rcdom",

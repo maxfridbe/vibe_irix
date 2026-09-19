@@ -119,13 +119,22 @@ fn console_keyboard_commands_update_directory_and_history() {
         "echo through keyboard > Documents/keyboard.txt".into(),
     )]);
     h.key(Key::Enter, Modifiers::NONE);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while h.shell.desktop.windows.iter().any(|w| w.terminal.busy()) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "Winterm worker did not complete"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        h.frame(vec![]);
+    }
     assert_eq!(
         h.shell
             .desktop
             .system
             .read("/usr/people/guest/Documents/keyboard.txt")
             .unwrap(),
-        "through keyboard"
+        "through keyboard\n"
     );
     h.key(Key::ArrowUp, Modifiers::NONE);
     assert!(

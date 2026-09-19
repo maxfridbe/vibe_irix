@@ -245,6 +245,14 @@ pub fn draw(p: &Painter, r: Rect, icon: Icon, selected: bool, running: bool) {
                 );
             }
         }
+        Icon::App(AppKind::Teapot) => {
+            crate::branding::draw_asset(
+                p,
+                r,
+                "glteapot",
+                include_str!("../assets/branding/glteapot.svg"),
+            );
+        }
         Icon::App(AppKind::Chess) => {
             let gold = Color32::from_rgb(211, 167, 48);
             poly(

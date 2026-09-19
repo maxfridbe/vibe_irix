@@ -23,6 +23,8 @@ fn preferences_survive_restart_in_the_mapped_directory() {
     let mut autosave = Autosave::default();
     autosave.update(&mut desktop, [390., 844.], 0.);
     assert_eq!(desktop.ui_scale, 0.6);
+    use vibe_irix::preferences::scripts;
+    scripts::access("/tmp/app.ts", "set", "angle", serde_json::json!(42)).unwrap();
     desktop.ui_scale = 0.45;
     desktop.slow_mode = true;
     desktop.animation_speed = 0.15;
@@ -41,6 +43,30 @@ fn preferences_survive_restart_in_the_mapped_directory() {
     assert_eq!(
         restored.ui_scale, 0.45,
         "saved scale overrides screen defaults"
+    );
+    assert_eq!(
+        scripts::access("/tmp/app.ts", "get", "angle", serde_json::Value::Null).unwrap(),
+        42
+    );
+    assert_eq!(
+        scripts::access("/tmp/app.ts", "os", "uiScale", serde_json::Value::Null)
+            .unwrap()
+            .as_f64()
+            .unwrap() as f32,
+        0.45
+    );
+    restored.ui_scale = 0.8;
+    let mut again = Autosave::default();
+    again.update(&mut restored, [1280., 800.], 0.);
+    restored.ui_scale = 0.8;
+    again.update(&mut restored, [1280., 800.], 1.);
+    again.update(&mut restored, [1280., 800.], 2.);
+    assert!(
+        mount::request("read", &path, None)
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .contains("*angle: 42")
     );
     assert!(restored.slow_mode);
     assert_eq!(restored.animation_speed, 0.15);

@@ -126,3 +126,10 @@ time-based piece animation to slow.
 Liberation Sans/Serif/Mono and all their style variants are embedded and licensed
 under the SIL OFL. They approximate period Helvetica/Times/Courier roles; they
 are not original proprietary SGI fonts. UI text and SVG rendering use these assets.
+
+Script-specific resources now share `.Xdefaults` with desktop preferences, under
+`VibeIrixApp*<hex-encoded virtual executable path>*<key>` entries. Values are JSON
+literals inside the X-resource-style format. `irix:settings` cannot modify the OS
+namespace. This is a Vibe IRIX resource reader, not an implementation of xrdb's
+complete wildcard matching/preprocessor semantics. The historical filename and
+syntax follow the [X11 resource convention](https://www.x.org/wiki/X11R1/).

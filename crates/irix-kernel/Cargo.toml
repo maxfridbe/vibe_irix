@@ -1,0 +1,11 @@
+[package]
+name = "irix-kernel"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Virtual WASI system services for Vibe IRIX's BusyBox applets"
+
+[dependencies]
+wasmi = { version = "=1.1.0", default-features = false, features = ["std"] }
+
+web-time = "=1.1.0"

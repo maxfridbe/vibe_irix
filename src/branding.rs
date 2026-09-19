@@ -33,23 +33,31 @@ pub fn draw(painter: &Painter, rect: Rect) {
 
 /// Render the canonical SVG at display density, caching a bounded set of sizes.
 pub fn draw_svg(painter: &Painter, rect: Rect) {
+    draw_asset(
+        painter,
+        rect,
+        "vibe-irix-svg-logo",
+        include_str!("../assets/branding/logo.svg"),
+    );
+}
+
+pub fn draw_asset(painter: &Painter, rect: Rect, name: &'static str, source: &str) {
     let pixels = (rect.width().min(rect.height()) * painter.ctx().pixels_per_point())
         .ceil()
         .clamp(32., 2048.) as u32;
     let resolution = pixels.next_power_of_two().min(2048);
-    let key = Id::new(("vibe-irix-svg-logo", resolution));
+    let key = Id::new((name, resolution));
     let texture = painter
         .ctx()
         .data(|data| data.get_temp::<TextureHandle>(key))
         .unwrap_or_else(|| {
-            let tree_key = Id::new("vibe-irix-svg-logo-tree");
+            let tree_key = Id::new((name, "tree"));
             let tree = painter
                 .ctx()
                 .data(|data| data.get_temp::<std::sync::Arc<resvg::usvg::Tree>>(tree_key))
                 .unwrap_or_else(|| {
                     let tree = std::sync::Arc::new(
-                        crate::svg::parse(include_str!("../assets/branding/logo.svg"))
-                            .expect("bundled SVG is valid"),
+                        crate::svg::parse(source).expect("bundled SVG is valid"),
                     );
                     painter
                         .ctx()
@@ -63,7 +71,7 @@ pub fn draw_svg(painter: &Painter, rect: Rect) {
                 pixmap.data(),
             );
             let texture = painter.ctx().load_texture(
-                format!("OS logo {resolution}"),
+                format!("{name} {resolution}"),
                 image,
                 TextureOptions::LINEAR,
             );

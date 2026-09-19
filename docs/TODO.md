@@ -19,7 +19,7 @@ install SDKs, bump versions or send artifacts automatically.
 
 ## Publication safety (added at your request)
 
-- [ ] Inspect accessible Git history and repository configuration for credentials/private material.
+- [x] Inspect accessible Git history and repository configuration for credentials/private material (new repository audited before base bundle).
 - [x] Scan publishable source, documentation and legacy tooling without exposing secret values (398 files, no matches).
 - [x] Exclude generated artifacts from publication; their contents are not cleared for public upload.
 - [x] Add ignore rules for generated releases, caches, logs, local settings and signing files; historical tracked status remains unavailable.
@@ -27,9 +27,10 @@ install SDKs, bump versions or send artifacts automatically.
 
 ## Review follow-ups
 
-- [ ] Validate Windows/macOS runtime behavior; add Windows home-directory fallback.
+- [x] Add Windows home-directory fallback.
+- [ ] Validate Windows/macOS runtime behavior on those systems (Windows cross-build checked; no runtime available here).
 - [x] Move native session files into the configured writable platform mount rather than the launch directory.
-- [ ] Audit the actual Git history once its location is supplied (current `.git` is empty).
+- [x] Audit the initialized repository history; no prior history existed to recover.
 
 ## Validation completed (2026-09-19)
 
@@ -64,10 +65,10 @@ was no prior history to recover. Publication checks apply to the new repository.
 
 ## Separate BusyBox experiment (after the base bundle)
 
-- [ ] Create a separate branch after committing/delivering the desktop refinements.
-- [ ] Use WASM BusyBox with Rust virtual system services; inspect applet/shell compatibility.
-- [ ] Start Winterm with `irixfetch`; connect filesystem operations to VFS/mounts.
-- [ ] Test the implemented subset, document shell/process limitations, preserve corresponding sources/license.
+- [x] Create a separate branch after committing/delivering the desktop refinements.
+- [x] Use WASM BusyBox with Rust virtual system services; inspect applet/shell compatibility.
+- [x] Start Winterm with `irixfetch`; connect filesystem operations to VFS/mounts.
+- [x] Test the implemented subset, document shell/process limitations, preserve corresponding sources/license.
 
 
 Base source verification: independent Git checkout builds with `full_build.sh
@@ -78,3 +79,33 @@ integration checks. The browser test uses actual OPFS files with a picker substi
 A focused render verifies the blue input field and brighter focused state.
 The source commit uses contributor's GitHub no-reply identity. Bundle exports and
 checksums are under `Artifacts/packages/source/v26.0919.00/`.
+
+## Current follow-through — 2026-09-19
+
+- [x] Finish portable early-OpenGL-style canvas module, clipping, matrices, colored meshes and explicit compatibility limits.
+- [x] Finish executable-scoped TypeScript settings and shared `.Xdefaults` persistence without overwriting OS resources.
+- [x] Add GL/settings demos, TypeScript declarations, LLM documentation, requirements and regression tests.
+- [x] Verify native and web builds; send visual progress through notifyf.
+- [x] Complete BusyBox WASM experiment on its separate branch: bounded Rust WASI services, virtual filesystem, responsive Winterm, startup irixfetch.
+- [x] Include BusyBox source/provenance/license and document unavailable shell/process/network features.
+- [x] Verify experiment and prepare source commit/bundle tooling for delivery through notifyf.
+
+- [x] Verify glteapot application, original web-sourced vector icon, public-API geometry demo, input and animation lifecycle.
+
+
+Experiment validation (v26.0919.01): 178 unique Rust tests pass across the root
+and WASI crate, including actual BusyBox applets, read-only rejection, script
+settings namespace/persistence, GL clipping/colors, teapot lifecycle and Winterm
+keyboard pipelines. Two legacy console tests now await worker completion; echo
+redirection includes BusyBox's normal newline. Twenty tooling tests pass, as do
+root/WASI Clippy, formatting, Linux/web debug packages and Chromium glteapot
+solid/wireframe interaction. Screenshots were sent through notifyf.
+
+The source/history credential scan is clean. The separately scanned BusyBox
+source archive has one documented URL credential example in upstream wget.c
+(`example.com`), not a real secret. Corresponding source and third-party notices
+are included in platform packages; Android packaging embeds them in APK assets.
+This revision was not built/tested on an Android device or run on Windows/macOS.
+Full GL depth/lighting/textures and a complete BusyBox ash/PTY/process model are
+explicitly outside the implemented experimental subset; see LLM-SCRIPTING.md
+and WINTERM.md. The committed bundle export follows this source commit.

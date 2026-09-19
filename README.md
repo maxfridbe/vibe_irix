@@ -69,3 +69,13 @@ package checks. Physical Android, Windows and macOS validation remains separate.
 
 The application needs no Node/npm runtime. npm is used only to install optional
 Playwright browser-testing tools; the web app is Rust/WASM with a small browser API adapter.
+
+
+The experimental branch adds [glteapot](demos/GLTeapot.ts), a public-API TypeScript
+example using the early-OpenGL-style canvas subset and executable-scoped
+`.Xdefaults` settings. The original GLTeapot icon is credited to Haiku; geometry
+comes from freeglut. Both attributions and upstream licenses are under `vendor/`.
+Winterm's experimental [BusyBox WASM bridge](docs/WINTERM.md) runs virtual
+filesystem applets and starts with `irixfetch`.
+
+![glteapot using the TypeScript GL API](screenshots/glteapot.png)

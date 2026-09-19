@@ -64,6 +64,7 @@ sed -e "s/{{GAME_NAME}}/$GAME_NAME/g" -e "s/{{APP_VERSION}}/$APP_VERSION/g" web/
 cp web/directory.mjs "$DIST_DIR/directory.mjs"
 cp assets/branding/logo.svg "$DIST_DIR/logo.svg"
 cp version.txt "$DIST_DIR/version.txt"
+python3 Tooling/package_notices.py "$DIST_DIR"
 cp docs/PLATFORMS.md "$DIST_DIR/PLATFORMS.md"
 cp docs/config/vibeirix.yml "$DIST_DIR/vibeirix.yml.example"
 tar -czf "$DIST_DIR/../vibe-irix-$APP_VERSION-web-$WEB_PROFILE_DIR.tar.gz" -C "$DIST_DIR" .

@@ -4,6 +4,8 @@ use boa_engine::{Context, Source};
 pub struct Engine {
     context: Context,
     frames: usize,
+    base: String,
+    identity_set: bool,
     started: web_time::Instant,
     jobs: std::rc::Rc<super::jobs::Jobs>,
 }
@@ -26,7 +28,7 @@ impl Engine {
             .map_err(|e| e.to_string())?;
         super::resources::install(&mut context, files.clone(), base.clone())?;
         super::modules::install(&mut context, files.clone(), base.clone())?;
-        super::wasm::install(&mut context, files, base, progress)?;
+        super::wasm::install(&mut context, files, base.clone(), progress)?;
         context
             .eval(Source::from_bytes(include_str!("wasm.js")))
             .map_err(|e| e.to_string())?;
@@ -38,6 +40,9 @@ impl Engine {
         context.runtime_limits_mut().set_stack_size_limit(16_384);
         context
             .eval(Source::from_bytes(include_str!("tree.js")))
+            .map_err(|e| e.to_string())?;
+        context
+            .eval(Source::from_bytes(include_str!("gl.js")))
             .map_err(|e| e.to_string())?;
         context
             .eval(Source::from_bytes(include_str!("canvas.js")))
@@ -52,6 +57,8 @@ impl Engine {
             context,
             jobs,
             frames: 0,
+            base,
+            identity_set: false,
             started: web_time::Instant::now(),
         })
     }
@@ -59,6 +66,13 @@ impl Engine {
         self.run_named(source, "script.ts")
     }
     pub fn run_named(&mut self, source: &str, name: &str) -> Result<Snapshot, String> {
+        if !self.identity_set {
+            super::settings::install(
+                &mut self.context,
+                crate::system::normalize(&self.base, name),
+            )?;
+            self.identity_set = true;
+        }
         super::wasm::reset_budget(&self.context)?;
         if source.len() > 1_000_000 {
             return Err("Script source exceeds 1 MB".into());

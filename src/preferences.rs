@@ -2,6 +2,8 @@
 use crate::{fonts::DesktopFont, model::Desktop, system::mount};
 use serde::{Deserialize, Serialize};
 
+pub mod scripts;
+
 pub const FILE: &str = ".Xdefaults";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -135,6 +137,7 @@ impl Autosave {
             desktop.ui_scale = initial_scale(size);
             self.initialized = true;
         }
+        scripts::publish(&Preferences::capture(desktop));
         if !mount::available() {
             return;
         }
@@ -146,9 +149,11 @@ impl Autosave {
         if self.location != location {
             self.location = location;
             self.saved.clear();
+            scripts::load("");
             if let Ok(value) = mount::request("read", &path, None)
                 && let Some(text) = value.as_str()
             {
+                scripts::load(text);
                 match Preferences::decode(text) {
                     Ok(settings) => {
                         settings.apply(desktop);
@@ -158,11 +163,14 @@ impl Autosave {
                         desktop.notice = format!("{FILE}: {error}");
                         // Leave malformed user resources intact until a setting changes.
                         self.saved = Preferences::capture(desktop).encode();
+                        scripts::append(&mut self.saved);
                     }
                 }
             }
         }
-        let current = Preferences::capture(desktop).encode();
+        scripts::publish(&Preferences::capture(desktop));
+        let mut current = Preferences::capture(desktop).encode();
+        scripts::append(&mut current);
         if current != self.observed {
             self.observed = current.clone();
             self.changed_at = now;

@@ -10,6 +10,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 import re
 from version import formats, parse
+from package_notices import package as package_notices
 from apk_checks import check_resource_table, check_static_cpp_symbols, check_js_value_representation
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -78,6 +79,7 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
         symbols = subprocess.check_output([str(ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf'), '--dyn-syms', '--wide', str(library)], text=True)
         check_static_cpp_symbols(symbols)
         print('Native C++ runtime: no unresolved required symbols')
+        notices = package_notices(work / "notices")
         with zipfile.ZipFile(work / 'unsigned.apk', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as packed:
             for entry in apk.infolist():
                 if entry.filename == 'classes.dex' or entry.filename.startswith(('META-INF/', 'res/')) or entry.filename in replacement:
@@ -87,6 +89,9 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
             packed.write(root / 'Artifacts/build/cargo/android-java/dex/classes.dex', 'classes.dex')
             for name, data in replacement.items():
                 packed.writestr(name, data, compress_type=zipfile.ZIP_STORED if name == "resources.arsc" else zipfile.ZIP_DEFLATED)
+            for notice in notices.rglob("*"):
+                if notice.is_file():
+                    packed.write(notice, "assets/third-party/" + str(notice.relative_to(notices)))
     subprocess.run([str(build_tools / 'zipalign'), '-f', '4', str(work / 'unsigned.apk'), str(work / 'aligned.apk')], check=True)
     subprocess.run([str(build_tools / 'apksigner'), 'sign', '--ks', str(Path.home() / '.android/debug.keystore'), '--ks-key-alias', 'androiddebugkey', '--ks-pass', 'pass:android', '--key-pass', 'pass:android', '--out', str(destination), str(work / 'aligned.apk')], check=True)
 subprocess.run([str(build_tools / 'apksigner'), 'verify', '--verbose', str(destination)], check=True)

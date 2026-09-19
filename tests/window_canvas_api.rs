@@ -253,3 +253,52 @@ fn custom_controls_with_same_id_in_different_windows_keep_separate_props() {
     .unwrap();
     e.run("if(app.getWindow('a').content.children[0].props.n!==1 || app.getWindow('b').content.children[0].props.n!==3)throw Error('Shared props');").unwrap();
 }
+
+#[test]
+fn teapot_application_launches_without_editor_and_closes_cleanly() {
+    let mut h = Harness::default();
+    h.shell.desktop.windows.clear();
+    h.shell.desktop.launch(AppKind::Catalog);
+    h.settle();
+    let p = h.text_position("glteapot").unwrap();
+    h.double_click(p);
+    wait(&mut h, |h| {
+        h.shell
+            .desktop
+            .windows
+            .iter()
+            .any(|w| w.kind == AppKind::Teapot && w.script.is_some())
+    });
+    for _ in 0..30 {
+        h.frame(vec![]);
+    }
+    assert!(
+        !h.shell
+            .desktop
+            .windows
+            .iter()
+            .any(|w| w.kind == AppKind::Editor)
+    );
+    wait(&mut h, |h| {
+        h.shell.desktop.windows.iter().filter_map(|w| w.script.as_ref()).any(|view|
+        view.spec.content.children.iter().any(|node| node.drawing.iter().any(|d| matches!(d, vibe_irix::scripting::drawing::Draw::Path {points,..} if points.iter().any(|p| p[0]>500. && p[1]>300.)))))
+    });
+    h.click_text("Spin");
+    h.capture("screenshots/glteapot.png");
+    let w = h
+        .shell
+        .desktop
+        .windows
+        .iter()
+        .find(|w| w.kind == AppKind::Teapot)
+        .unwrap();
+    let close = pos2(w.pos[0] + 16., w.pos[1] + 18.);
+    h.double_click(close);
+    wait(&mut h, |h| {
+        !h.shell
+            .desktop
+            .windows
+            .iter()
+            .any(|w| w.kind == AppKind::Teapot)
+    });
+}

@@ -10,8 +10,8 @@ android {
         applicationId "org.vibe.irix"
         minSdk 30
         targetSdk 33
-        versionCode 26091900
-        versionName "v26.0919.00"
+        versionCode 26091901
+        versionName "v26.0919.01"
         // set up targets
         ndk {
             abiFilters 'arm64-v8a', 'x86_64'

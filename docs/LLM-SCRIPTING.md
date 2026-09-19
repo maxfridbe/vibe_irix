@@ -613,3 +613,66 @@ Canvas-animation.ts demonstrates frame scheduling with Pause/Resume and cleanup.
 
 Custom onInput receives (event,props,id,windowId). When reusing an ID in multiple
 windows, pass windowId to modifyCustomControl(id,windowId) to select the instance.
+
+## Early OpenGL-style canvas widgets and script settings
+
+`const graphics = require('irix:gl')` imports the same module as global `gl`.
+Inside a canvas/custom-control paint callback use `graphics.createContext(canvas,
+size)` or `canvas.getContext('gl')`. Every paint gets fresh state. Use
+`begin(TRIANGLES)`, `color3f`, `vertex3f`, `end`; matrix operations use OpenGL's
+column-major, post-multiply convention and `rotatef` takes degrees. Both
+MODELVIEW and PROJECTION have separate 32-entry stacks. `ortho` and `frustum`
+project into the canvas; clipping occurs against all six homogeneous clip planes.
+Canvas input, resizing, invalidation and fluent modification work unchanged.
+
+This is a bounded early-OpenGL-style subset, **not a conformant OpenGL 1.x or
+WebGL implementation**. Points, lines, line loops/strips, triangles, triangle
+strips/fans and quads are supported. Triangle vertex colors interpolate through
+the native mesh renderer. Lines use the first endpoint's color. Geometry draws
+in submission order: no depth buffer, lighting, textures, shaders, GLU or native
+GL handles. No `enable(DEPTH_TEST)` exists. The existing Canvas image API remains
+available. Up to 4096 submitted GL vertices per context and 8192 resulting canvas
+vertices per widget are allowed. Pair every begin/end and push/pop. Recreate the
+context each paint; do not retain it across frames. See `demos/GL-workstation.ts`.
+The historical API model is documented by the
+[Khronos legacy OpenGL reference](https://wikis.khronos.org/opengl/Legacy_OpenGL).
+
+`const settings = require('irix:settings')` provides:
+
+- `getOS('uiScale')`, `getOS('slowMode')`, `getOS('animationSpeed')`: current desktop
+  values, read-only through this module; unknown keys return null.
+- `get('angle', 25)`, `set('angle', 30)`, `delete('angle')`: only this executable's
+  resource namespace. JSON values, 16 KiB per value, 256 KiB across all script
+  resources. Keys contain letters, digits, underscores or hyphens (1–80 chars).
+- `executableKey`: lossless hex encoding of the normalized virtual executable
+  path, assigned by Rust. Imported modules share their caller's namespace.
+  Renaming/moving an executable gives it a new namespace; same-path instances
+  intentionally share values. Calling `set('uiScale', ...)` writes an app value,
+  never the OS setting. There is no caller-supplied namespace argument.
+
+Desktop preferences and script resources live together in `.Xdefaults` under the
+writable Vibe IRIX platform directory. Example:
+
+```text
+! X resource-style syntax; Vibe IRIX values use JSON literals.
+VibeIrix*uiScale: 0.750
+VibeIrix*slowMode: true
+VibeIrix*animationSpeed: 0.250
+VibeIrixApp*2f746d702f612e7473*angle: 30
+```
+
+`set` updates shared memory immediately; the desktop autosaves after 0.5 seconds
+of inactivity. It is not a successful disk-flush acknowledgement. Storage errors
+appear in the desktop notice and are retried; without a writable mount settings
+remain in memory. Browser directory writes follow the async browser storage
+adapter. This settings API restricts its own writes; it is not a general security
+sandbox for scripts that have separately granted filesystem access.
+For animations, multiply elapsed time by `getOS('animationSpeed')` when
+`getOS('slowMode')` is true. Do not scale input response or wall-clock time.
+
+`demos/GLTeapot.ts` is a larger example: it loads `teapot-mesh.ts` as a normal
+module, draws a rotating solid/wireframe Utah teapot, shades and sorts triangles
+in TypeScript, and reads desktop Slow mode every frame. It appears as `glteapot`
+in the Icon Catalog and Toolchest, without requiring an editor window. Its
+original icon is credited to BeOS/Haiku; this is an added cross-workstation demo,
+not a claim that Haiku's GLTeapot shipped with IRIX.

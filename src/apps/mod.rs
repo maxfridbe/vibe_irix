@@ -54,7 +54,7 @@ fn content(
         AppKind::Console => console(ui, w, d),
         AppKind::Editor => editor(ui, w, d, actions),
         AppKind::Viewer => viewer::show(ui, w, d),
-        AppKind::Script => script::show(ui, w, d, actions),
+        AppKind::Script | AppKind::Teapot => script::show(ui, w, d, actions),
         AppKind::Audio => audio::show(ui, &mut d.audio),
         AppKind::Showcase => showcase::show(ui, w, d, actions),
         AppKind::ShowcaseTools => showcase::gizmo::show(ui, w, d),

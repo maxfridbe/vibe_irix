@@ -10,6 +10,7 @@ out="$IRIX_PACKAGES/windows/$IRIX_VERSION/$profile"
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/$profile/vibe_irix.exe" "$out/"
 cp version.txt LICENSE docs/PLATFORMS.md "$out/"
+python3 Tooling/package_notices.py "$out"
 # Preserve non-system MinGW runtime libraries when the toolchain links them dynamically.
 for dll in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
     path="$("$CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER" -print-file-name="$dll")"

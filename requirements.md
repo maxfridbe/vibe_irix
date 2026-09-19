@@ -348,3 +348,10 @@ jobs share the event loop; network access is subject to CORS and rejects redirec
 | REQ-WEB-001 | First web interaction prompts for a permission-scoped folder; asynchronous file access mounts its vibeirix directory at `/mnt/web`, with explicit browser-only fallback and visible failed-save recovery. | Implemented |
 | REQ-BUILD-003 | Commit all build inputs and verify a fresh checkout before creating and sending a Git bundle; exclude generated outputs, private keys and local agent state. | Implemented |
 | REQ-UI-062 | Text-entry fields use the sampled blue from the IRIX Navigator reference, brightening on keyboard focus; Jot and TypeScript controls share the component. Winterm retains its terminal palette. | Implemented |
+
+- **REQ-SCRIPT-GL-001**: Provide an importable `irix:gl` early-OpenGL-style canvas subset with immediate primitives, vertex colors, projection/modelview stacks and clip-volume clipping; explicitly document unsupported GL features.
+- **REQ-SCRIPT-SETTINGS-001**: Expose live OS settings by key as read-only through `irix:settings`; host-assign each executable a normalized-path namespace for its own JSON values.
+- **REQ-STORAGE-SETTINGS-002**: Persist bounded executable resources alongside desktop preferences in `.Xdefaults`; preserve other executable namespaces across desktop saves and report storage failures.
+- **REQ-APP-TEAPOT-001**: Launch glteapot from the catalog/toolchest using the public TypeScript GL/canvas/settings modules; include solid/wireframe rendering, rotation controls, Slow mode, and attributed upstream vector icon/geometry.
+- **REQ-TERM-WASM-001**: Run BusyBox applets inside a bounded WASI interpreter behind Rust virtual filesystem services, without ambient host shell or socket access.
+- **REQ-TERM-WASM-002**: Start Winterm with irixfetch; support limited quoted commands, text pipelines, redirects and per-window working directories, with explicit full-shell limitations.

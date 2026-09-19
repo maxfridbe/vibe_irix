@@ -1,12 +1,15 @@
 // Canvas-like vector display lists. The worker records; Rust paints and clips.
 const __canvas=(()=>{
   const frames=new Map();let next=1;
-  function recorder() {
+  function recorder(size) {
     const commands=[];let path=[];let current=[];let stack=[];
     let state={matrix:[1,0,0,1,0,0],fillStyle:'#000000',strokeStyle:'#000000',lineWidth:1,fontSize:14};
     function point(x,y){const [a,b,c,d,e,f]=state.matrix;return [a*x+c*y+e,b*x+d*y+f];}
     function emit(command){if(commands.length>=4096)throw Error('Canvas command limit');commands.push(command);}
     const ctx={
+      glLine(points,color,width){emit({op:"path",points,stroke:color,width});},
+      mesh(points,colors){emit({op:"mesh",points:points.map(p=>[...p]),colors:colors.map(c=>[...c])});},
+      getContext(kind,dimensions=size){if(kind!=="gl")throw Error("Supported context: gl");return gl.createContext(ctx,dimensions);},
       get fillStyle(){return state.fillStyle;},set fillStyle(v){state.fillStyle=String(v);},
       get strokeStyle(){return state.strokeStyle;},set strokeStyle(v){state.strokeStyle=String(v);},
       get lineWidth(){return state.lineWidth;},set lineWidth(v){state.lineWidth=Number(v);},
@@ -46,7 +49,7 @@ const __canvas=(()=>{
     return {ctx,commands};
   }
   return {
-    paint(node){const {ctx,commands}=recorder();node.onPaint(ctx,{width:node.canvasWidth??(typeof node.width==='number'?node.width:300),height:node.canvasHeight??(typeof node.height==='number'?node.height:160)},node.props);return commands;},
+    paint(node){const size={width:node.canvasWidth??(typeof node.width==='number'?node.width:300),height:node.canvasHeight??(typeof node.height==='number'?node.height:160)};const {ctx,commands}=recorder(size);node.onPaint(ctx,size,node.props);return commands;},
     request(fn){if(typeof fn!=='function')throw Error('Frame callback required');if(frames.size>=64)throw Error('Frame queue limit');const id=next++;frames.set(id,fn);return id;},
     cancel(id){frames.delete(id);},get pending(){return frames.size;},
     tick(time){const batch=[...frames];frames.clear();for(const [,fn] of batch)fn(time);},
