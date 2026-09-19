@@ -124,3 +124,12 @@ and WINTERM.md. The committed bundle export follows this source commit.
 - [x] Request visible-password/no-suggestions input with no personalized learning for the desktop's command, code and path entry; preserve Unicode/multiline support.
 - [ ] Verify Samsung preserves `cd ..`, repeated spaces and punctuation with these hints; investigate composition events if it still rewrites input.
 - [x] Add an Android-only Winterm top key strip: one-shot Ctrl, Esc, Tab, arrows, Home/End, and Fn menu (F1 help; unbound F2–F12 disabled). Desktop/web do not show it.
+
+## Navigator CSS-to-tables first pass
+
+- [x] Separate renderer-independent `crates/retro-page` with independent tests and intermediate HTML CLI.
+- [x] Fetch linked stylesheets asynchronously through the virtual network monitor, with limits and cancellation.
+- [x] Resolve initial body background/text colors and use gray/Times-compatible defaults.
+- [x] Approximate flex/grid/float structure with nested borderless tables; stack narrow layouts.
+- [x] Capture classic gray, styled wide, and styled narrow comparisons for user evaluation.
+- [ ] User evaluation of typography and layout; extend supported CSS based on representative pages.

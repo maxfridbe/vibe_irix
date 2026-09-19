@@ -20,12 +20,14 @@ coexist; experimental features are identified below.
 
 - **Indigo Magic desktop:** Toolchest, multiple desks, window stacking, shading,
   resize handles, outline dragging, vector icons, global zoom, and touch/pen interactions.
-  Desktop preferences persist in `.Xdefaults`; slow mode controls 3D camera animation.
+  Desktop preferences persist in `.Xdefaults` (`Xdefaults` on Android); slow mode controls 3D camera animation.
 - **Directory View and FSN:** browse a read-only virtual IRIX tree and mounted host
   folders, or navigate an animated three-dimensional plane of files.
 - **Jot and winterm:** syntax-highlighted editing and a working virtual command console.
 - **Markdown Navigator:** fetch pages and render their text, links, tables and images
-  as responsive Markdown. Remote page scripts do not run.
+  as responsive Markdown. A separate [CSS-to-tables module](crates/retro-page/README.md)
+  preserves basic layout structure and body colors, with classic gray and embedded
+  Times/Courier-compatible defaults. Remote page scripts do not run.
 - **IRIS Showcase, Chess and SVG Viewer:** drawing/presentation tools, a 3D chess board,
   and scalable image viewing with workstation-style controls.
 - **Desktop utilities:** settings, clock, audio controls, Icon Catalog, and a network
@@ -35,6 +37,7 @@ coexist; experimental features are identified below.
 
 ![FSN's animated file landscape](screenshots/fsn-plane.png)
 ![Markdown Navigator with images](screenshots/markdown-navigator-images.png)
+![Navigator converting CSS layout into tables](screenshots/navigator-css-tables-wide.png)
 
 ## Liberties taken
 

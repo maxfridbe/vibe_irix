@@ -40,6 +40,7 @@ impl Block {
 pub struct Document {
     pub url: String,
     pub markdown: String,
+    pub appearance: retro_page::Appearance,
     blocks: Vec<Block>,
 }
 impl Document {
@@ -54,14 +55,34 @@ impl Document {
         let mut image: Option<Span> = None;
         let mut table: Option<super::tables::Table> = None;
         let mut row = Vec::new();
+        let mut layout = false;
+        let mut layout_widths = Vec::new();
         for event in Parser::new_ext(&markdown, Options::ENABLE_TABLES) {
+            let inline_code = matches!(&event, Event::Code(_));
             match event {
+                Event::Html(ref html) | Event::InlineHtml(ref html)
+                    if html.trim().starts_with("<!--vibe-layout:") =>
+                {
+                    layout = true;
+                    layout_widths = html
+                        .trim()
+                        .strip_prefix("<!--vibe-layout:")
+                        .and_then(|s| s.strip_suffix("-->"))
+                        .unwrap_or("")
+                        .split(',')
+                        .take(64)
+                        .filter_map(|s| s.parse::<f32>().ok())
+                        .filter(|v| v.is_finite() && *v > 0.)
+                        .collect();
+                }
                 Event::Start(Tag::Table(alignment)) => {
                     if !block.spans.is_empty() {
                         blocks.push(std::mem::take(&mut block));
                     }
                     table = Some(super::tables::Table {
                         alignment,
+                        layout: std::mem::take(&mut layout),
+                        weights: std::mem::take(&mut layout_widths),
                         rows: Vec::new(),
                     });
                 }
@@ -144,7 +165,7 @@ impl Document {
                     link: link.clone(),
                     strong,
                     italic,
-                    code,
+                    code: code || inline_code,
                     image: None,
                     nested: None,
                 }),
@@ -171,6 +192,7 @@ impl Document {
         Self {
             url,
             markdown,
+            appearance: Default::default(),
             blocks,
         }
     }
@@ -180,10 +202,33 @@ impl Document {
         zoom: f32,
         images: &mut super::images::Images,
     ) -> Option<String> {
+        ui.visuals_mut().override_text_color = Some(Color32::from_rgb(
+            self.appearance.foreground[0],
+            self.appearance.foreground[1],
+            self.appearance.foreground[2],
+        ));
+        ui.style_mut().override_font_id = Some(FontId::new(
+            16. * zoom,
+            FontFamily::Name(self.appearance.font.into()),
+        ));
+        self.show_inherited(ui, zoom, images)
+    }
+    fn show_inherited(
+        &self,
+        ui: &mut Ui,
+        zoom: f32,
+        images: &mut super::images::Images,
+    ) -> Option<String> {
         let mut clicked = None;
         for (index, block) in self.blocks.iter().enumerate() {
             if let Some(table) = &block.table {
-                if let Some(link) = table.show(ui, (&self.url, index), &self.url, zoom, images) {
+                if let Some(link) = table.show(
+                    ui,
+                    (&self.url, &self.markdown, index),
+                    &self.url,
+                    zoom,
+                    images,
+                ) {
                     clicked = Some(link);
                 }
             } else if let Some(link) = show_block(ui, block, &self.url, zoom, images) {
@@ -216,7 +261,7 @@ pub(super) fn show_block(
                         vec2(ui.available_width(), 0.),
                         Layout::top_down(Align::Min),
                         |ui| {
-                            if let Some(link) = nested.show(ui, zoom, images) {
+                            if let Some(link) = nested.show_inherited(ui, zoom, images) {
                                 clicked = Some(link);
                             }
                         },
@@ -234,7 +279,14 @@ pub(super) fn show_block(
                 }
                 let mut text = RichText::new(&span.text)
                     .size(if block.heading { 22. } else { 16. } * zoom)
-                    .color(Color32::BLACK);
+                    .family(
+                        ui.style()
+                            .override_font_id
+                            .as_ref()
+                            .map(|font| font.family.clone())
+                            .unwrap_or(FontFamily::Name("serif".into())),
+                    )
+                    .color(ui.visuals().override_text_color.unwrap_or(Color32::BLACK));
                 if span.strong || block.heading || block.strong {
                     text = text.strong();
                 }
@@ -242,11 +294,11 @@ pub(super) fn show_block(
                     text = text.italics();
                 }
                 if span.code {
-                    text = text.monospace();
+                    text = text.family(FontFamily::Name("mono".into()));
                 }
                 if let Some(link) = &span.link {
                     let response = ui.add(
-                        Label::new(text.color(Color32::from_rgb(0, 0, 180)).underline())
+                        Label::new(text.color(Color32::from_rgb(0, 0, 238)).underline())
                             .wrap()
                             .sense(Sense::click()),
                     );

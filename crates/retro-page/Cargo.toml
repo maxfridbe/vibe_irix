@@ -1,0 +1,9 @@
+[package]
+name = "retro-page"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+html5ever = "=0.38.0"
+markup5ever_rcdom = "=0.38.0"

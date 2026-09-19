@@ -4909,6 +4909,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "retro-page"
+version = "0.1.0"
+dependencies = [
+ "html5ever",
+ "markup5ever_rcdom",
+]
+
+[[package]]
 name = "rgb"
 version = "0.8.53"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6076,6 +6084,7 @@ dependencies = [
  "oxc",
  "pulldown-cmark",
  "resvg",
+ "retro-page",
  "serde",
  "serde_json",
  "serde_yaml",

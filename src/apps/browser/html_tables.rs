@@ -155,6 +155,20 @@ pub(super) fn convert(handlers: &dyn Handlers, element: Element) -> Option<Handl
         }
     }
     markdown.push('\n');
+    if let NodeData::Element { attrs, .. } = &element.node.data
+        && attrs
+            .borrow()
+            .iter()
+            .any(|a| a.name.local.as_ref() == "data-vibe-layout")
+    {
+        let widths = attrs
+            .borrow()
+            .iter()
+            .find(|a| a.name.local.as_ref() == "data-vibe-widths")
+            .map(|a| a.value.to_string())
+            .unwrap_or_default();
+        markdown = format!("\n\n<!--vibe-layout:{widths}-->\n\n{markdown}");
+    }
     if nesting > 0 {
         use base64::Engine;
         let encoded = base64::engine::general_purpose::STANDARD.encode(markdown);

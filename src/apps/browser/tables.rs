@@ -6,6 +6,8 @@ use super::{
 use bevy_egui::egui::*;
 #[derive(Clone)]
 pub(super) struct Table {
+    pub layout: bool,
+    pub weights: Vec<f32>,
     pub alignment: Vec<pulldown_cmark::Alignment>,
     pub rows: Vec<Vec<Block>>,
 }
@@ -22,6 +24,24 @@ impl Table {
         if columns == 0 {
             return None;
         }
+        let narrowest = if self.weights.len() == columns {
+            ui.available_width() * self.weights.iter().copied().fold(f32::INFINITY, f32::min)
+                / self.weights.iter().sum::<f32>()
+        } else {
+            ui.available_width() / columns as f32
+        };
+        if self.layout && narrowest < 140. * zoom {
+            let mut clicked = None;
+            for cell in self.rows.iter().flatten() {
+                if let Some(link) = show_block(ui, cell, url, zoom, images) {
+                    clicked = Some(link);
+                }
+                if !cell.spans.is_empty() {
+                    ui.add_space(8. * zoom);
+                }
+            }
+            return clicked;
+        }
         let preferred: Vec<f32> = (0..columns)
             .map(|col| {
                 self.rows
@@ -31,7 +51,13 @@ impl Table {
                     .fold(80. * zoom, f32::max)
             })
             .collect();
-        let widths = widths(&preferred, (ui.available_width() - 2.).max(1.), zoom);
+        let available = (ui.available_width() - 2.).max(1.);
+        let widths = if self.layout && self.weights.len() == columns {
+            let total: f32 = self.weights.iter().sum();
+            self.weights.iter().map(|v| available * v / total).collect()
+        } else {
+            widths(&preferred, available, zoom)
+        };
         let total: f32 = widths.iter().sum();
         let mut clicked = None;
         ScrollArea::horizontal()
@@ -74,6 +100,9 @@ impl Table {
                         }
                     });
                     let rect = response.response.rect;
+                    if self.layout {
+                        continue;
+                    }
                     ui.painter().set(
                         background,
                         Shape::rect_filled(

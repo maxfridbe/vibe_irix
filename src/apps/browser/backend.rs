@@ -22,7 +22,19 @@ pub fn address(input: &str, base: Option<&str>) -> Result<String, String> {
     Ok(url.into())
 }
 
+#[cfg(test)]
 pub fn convert(url: String, html: &str) -> Result<Document, String> {
+    let styles = retro_page::stylesheets(html)
+        .into_iter()
+        .filter_map(|source| match source {
+            retro_page::StyleSource::Inline(css) => Some(css),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    convert_styled(url, html, &styles)
+}
+fn convert_styled(url: String, html: &str, styles: &[String]) -> Result<Document, String> {
+    let page = retro_page::convert(html, styles);
     let markdown = htmd::HtmlToMarkdown::builder()
         .scripting_enabled(false)
         .add_handler(vec!["table"], super::html_tables::convert)
@@ -30,9 +42,11 @@ pub fn convert(url: String, html: &str) -> Result<Document, String> {
             "script", "style", "head", "iframe", "object", "embed", "svg", "form",
         ])
         .build()
-        .convert(html)
+        .convert(&page.html)
         .map_err(|e| e.to_string())?;
-    Ok(Document::new(url, markdown))
+    let mut document = Document::new(url, markdown);
+    document.appearance = page.appearance;
+    Ok(document)
 }
 
 #[cfg(test)]
@@ -76,7 +90,59 @@ pub async fn fetch_cancelled(
         .to_ascii_lowercase();
     let body = response.text();
     match kind.as_str() {
-        "text/html" | "application/xhtml+xml" => convert(response.url, &body),
+        "text/html" | "application/xhtml+xml" => {
+            let mut sources = Vec::new();
+            let mut count = 0;
+            for source in retro_page::stylesheets(&body) {
+                match source {
+                    retro_page::StyleSource::Inline(css) => sources.push((Some(css), None)),
+                    retro_page::StyleSource::External(href) if count < 8 => {
+                        let Ok(url) = address(&href, Some(&response.url)) else {
+                            continue;
+                        };
+                        count += 1;
+                        let task = crate::network::driver().request(
+                            crate::network::Request {
+                                url,
+                                limit: 128 * 1024,
+                                headers: std::collections::BTreeMap::from([(
+                                    "Accept".into(),
+                                    "text/css".into(),
+                                )]),
+                                ..Default::default()
+                            },
+                            "Markdown Navigator / stylesheet",
+                        );
+                        sources.push((None, Some(task)));
+                    }
+                    _ => {}
+                }
+            }
+            let mut styles = Vec::new();
+            let mut bytes = 0;
+            for (inline, task) in sources {
+                let css = if let Some(task) = task {
+                    match task.wait_async(cancel).await {
+                        Ok(response) if (200..300).contains(&response.status) => {
+                            Some(response.text())
+                        }
+                        _ => None,
+                    }
+                } else {
+                    inline
+                };
+                if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                    return Err("Request cancelled".into());
+                }
+                if let Some(css) = css
+                    && bytes + css.len() <= 512 * 1024
+                {
+                    bytes += css.len();
+                    styles.push(css);
+                }
+            }
+            convert_styled(response.url, &body, &styles)
+        }
         "text/markdown" => Ok(Document::new(response.url, body)),
         "text/plain" => Ok(Document::new(response.url, format!("````\n{body}\n````"))),
         _ => Err(format!(

@@ -44,11 +44,16 @@ pub(super) fn show(ui: &mut Ui, w: &mut ShellWindow) {
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(30));
     } else {
+        let background = if browser.source {
+            retro_page::DEFAULT_BACKGROUND
+        } else {
+            browser.page.appearance.background
+        };
         let clicked = crate::scroll::vertical_pane(
             ui,
             key.with(browser.revision),
             height,
-            Color32::WHITE,
+            Color32::from_rgb(background[0], background[1], background[2]),
             |ui| {
                 if browser.source {
                     ui.add(

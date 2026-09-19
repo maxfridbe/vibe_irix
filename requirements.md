@@ -363,3 +363,7 @@ jobs share the event loop; network access is subject to CORS and rejects redirec
 - **REQ-INPUT-ANDROID-002**: Request literal, uncorrected keyboard input without personalized learning for code/command/path entry; retain Unicode and multiline editing. OEM keyboard behavior requires device verification.
 
 - **REQ-UI-ANDROID-KEYS-001**: Only Android Winterm exposes a wrapping top key strip with one-shot Ctrl, Esc, Tab, arrows, Home/End and a function-key menu; retain terminal focus and mark unsupported function bindings unavailable.
+
+- **REQ-NAV-CSS-001**: Fetch bounded linked CSS via the monitored asynchronous network driver; resolve first-pass body background/text colors, retaining readable pages when sheets fail.
+- **REQ-NAV-LAYOUT-001**: Isolate best-effort CSS layout-to-table conversion in a testable library; preserve source content, links, images and nested grouping without executing scripts.
+- **REQ-NAV-STYLE-001**: Default Navigator documents to classic gray, Times-compatible embedded serif and Courier-compatible code fonts; distinguish borderless layout tables from data tables and adapt narrow windows.
