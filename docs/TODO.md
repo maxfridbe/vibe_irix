@@ -142,3 +142,11 @@ and WINTERM.md. The committed bundle export follows this source commit.
 - [ ] Preserve table/cell backgrounds and more local typography (e.g. Hacker News orange header and off-white content area).
 
 Repeat the opt-in live review with `cargo test --test browser_live review_real_sites -- --ignored --nocapture`. Results and raw diagnostic responses remain under ignored `Artifacts/screenshots/live-sites/`; they are not published as source fixtures.
+
+## Space Jam review / v26.0919.04
+
+- [x] Test spacejam.com and /1996/ using Navigator's monitored fetch path; capture wide/narrow screenshots after images load.
+- [x] Parse noscript as HTML with scripting disabled, retaining fallback content while removing embedded iframe markup.
+- [ ] Background image tiling and more faithful legacy rowspan/colspan geometry remain outside the first-pass conversion.
+
+Repeat with `VIBE_REVIEW_SPACEJAM=1 cargo test --test browser_live review_real_sites -- --ignored --nocapture`.

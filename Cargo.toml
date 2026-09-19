@@ -1,6 +1,6 @@
 [package]
 name = "vibe_irix"
-version = "26.9.19+rev.3"
+version = "26.9.19+rev.4"
 edition = "2024"
 
 [dependencies]

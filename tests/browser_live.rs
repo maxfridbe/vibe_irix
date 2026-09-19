@@ -28,11 +28,19 @@ fn visible_text(h: &Harness) -> Vec<String> {
 fn review_real_sites() {
     let directory = "Artifacts/screenshots/live-sites";
     std::fs::create_dir_all(directory).unwrap();
-    for (name, url) in [
-        ("hackernews", "https://news.ycombinator.com/"),
-        ("reddit", "https://www.reddit.com/"),
-        ("old-reddit", "https://old.reddit.com/"),
-    ] {
+    let sites = if std::env::var_os("VIBE_REVIEW_SPACEJAM").is_some() {
+        vec![
+            ("spacejam", "https://www.spacejam.com/"),
+            ("spacejam-1996", "https://www.spacejam.com/1996/"),
+        ]
+    } else {
+        vec![
+            ("hackernews", "https://news.ycombinator.com/"),
+            ("reddit", "https://www.reddit.com/"),
+            ("old-reddit", "https://old.reddit.com/"),
+        ]
+    };
+    for (name, url) in sites {
         let mut h = Harness::default();
         h.shell.desktop.windows.clear();
         let id = h.shell.desktop.launch(AppKind::Browser);
@@ -61,6 +69,14 @@ fn review_real_sites() {
         }
         for _ in 0..10 {
             std::thread::sleep(std::time::Duration::from_millis(20));
+            h.frame(vec![]);
+        }
+        let images_deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while std::time::Instant::now() < images_deadline
+            && (vibe_irix::network::driver().snapshot().active > 0
+                || visible_text(&h).iter().any(|s| s.contains("Loading image")))
+        {
+            std::thread::sleep(std::time::Duration::from_millis(50));
             h.frame(vec![]);
         }
         h.capture(&format!("{directory}/{name}-wide.png"));
@@ -99,11 +115,19 @@ fn review_real_sites() {
 fn save_real_responses() {
     let directory = "Artifacts/screenshots/live-sites";
     std::fs::create_dir_all(directory).unwrap();
-    for (name, url) in [
-        ("hackernews", "https://news.ycombinator.com/"),
-        ("reddit", "https://www.reddit.com/"),
-        ("old-reddit", "https://old.reddit.com/"),
-    ] {
+    let sites = if std::env::var_os("VIBE_REVIEW_SPACEJAM").is_some() {
+        vec![
+            ("spacejam", "https://www.spacejam.com/"),
+            ("spacejam-1996", "https://www.spacejam.com/1996/"),
+        ]
+    } else {
+        vec![
+            ("hackernews", "https://news.ycombinator.com/"),
+            ("reddit", "https://www.reddit.com/"),
+            ("old-reddit", "https://old.reddit.com/"),
+        ]
+    };
+    for (name, url) in sites {
         let result = vibe_irix::network::driver()
             .request(
                 vibe_irix::network::Request {

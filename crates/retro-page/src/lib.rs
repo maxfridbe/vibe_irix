@@ -55,7 +55,17 @@ fn text(node: &Handle) -> String {
     }
 }
 fn dom(html: &str) -> RcDom {
-    parse_document(RcDom::default(), Default::default()).one(html)
+    parse_document(
+        RcDom::default(),
+        html5ever::ParseOpts {
+            tree_builder: html5ever::tree_builder::TreeBuilderOpts {
+                scripting_enabled: false,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+    .one(html)
 }
 pub fn stylesheets(html: &str) -> Vec<StyleSource> {
     fn walk(node: &Handle, out: &mut Vec<StyleSource>, depth: usize) {
@@ -409,6 +419,16 @@ fn render(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn noscript_is_parsed_as_markup_without_leaking_iframe_source() {
+        let page = convert(
+            "<body><noscript><iframe src='https://example.test/tracker'></iframe><p>Static fallback</p></noscript></body>",
+            &[],
+        );
+        assert!(page.html.contains("Static fallback"));
+        assert!(!page.html.contains("iframe"));
+        assert!(!page.html.contains("tracker"));
+    }
     #[test]
     fn defaults_and_css_cascade_preserve_body_appearance() {
         assert_eq!(
