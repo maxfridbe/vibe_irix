@@ -42,6 +42,18 @@ pub(super) fn convert(handlers: &dyn Handlers, element: Element) -> Option<Handl
     if source.is_empty() {
         return handlers.fallback(element);
     }
+    let legacy_layout = if let NodeData::Element { attrs, .. } = &element.node.data {
+        let attrs = attrs.borrow();
+        attrs
+            .iter()
+            .any(|a| a.name.local.as_ref() == "border" && a.value.as_ref() == "0")
+            && !attrs
+                .iter()
+                .any(|a| a.name.local.as_ref() == "data-vibe-layout")
+    } else {
+        false
+    };
+    let mut preferred = [24_f32; 64];
     let mut output = Vec::<Vec<String>>::new();
     let mut occupied = [0usize; 64];
     let mut header = false;
@@ -87,6 +99,10 @@ pub(super) fn convert(handlers: &dyn Handlers, element: Element) -> Option<Handl
                 }
             }
             let text = handlers.walk_children(cell).content;
+            if legacy_layout && width == 1 {
+                preferred[col] = preferred[col]
+                    .max((visible_characters(cell, 0) as f32 * 7. + 12.).clamp(24., 900.));
+            }
             cells[col] = text
                 .trim()
                 .replace('|', "\\|")
@@ -118,7 +134,29 @@ pub(super) fn convert(handlers: &dyn Handlers, element: Element) -> Option<Handl
             *item = item.saturating_sub(1);
         }
     }
-    let columns = output.iter().map(Vec::len).max().unwrap_or(0);
+    let mut columns = output.iter().map(Vec::len).max().unwrap_or(0);
+    let mut legacy_widths = Vec::new();
+    if legacy_layout {
+        let keep: Vec<_> = (0..columns)
+            .filter(|col| {
+                output
+                    .iter()
+                    .any(|row| row.get(*col).is_some_and(|s| !s.trim().is_empty()))
+            })
+            .collect();
+        for row in &mut output {
+            *row = keep
+                .iter()
+                .map(|col| row.get(*col).cloned().unwrap_or_default())
+                .collect();
+        }
+        let old_alignment = alignment;
+        for (index, col) in keep.iter().enumerate() {
+            alignment[index] = old_alignment[*col];
+            legacy_widths.push(preferred[*col].to_string());
+        }
+        columns = keep.len();
+    }
     if columns == 0 {
         return handlers.fallback(element);
     }
@@ -169,6 +207,12 @@ pub(super) fn convert(handlers: &dyn Handlers, element: Element) -> Option<Handl
             .unwrap_or_default();
         markdown = format!("\n\n<!--vibe-layout:{widths}-->\n\n{markdown}");
     }
+    if legacy_layout {
+        markdown = format!(
+            "\n\n<!--vibe-legacy:{}-->\n\n{markdown}",
+            legacy_widths.join(",")
+        );
+    }
     if nesting > 0 {
         use base64::Engine;
         let encoded = base64::engine::general_purpose::STANDARD.encode(markdown);
@@ -193,4 +237,19 @@ fn table_depth(node: &Node) -> usize {
         node.parent.set(weak);
     }
     count
+}
+
+fn visible_characters(node: &Node, depth: usize) -> usize {
+    if depth > 32 {
+        return 0;
+    }
+    match &node.data {
+        NodeData::Text { contents } => contents.borrow().trim().chars().count(),
+        _ => node
+            .children
+            .borrow()
+            .iter()
+            .map(|child| visible_characters(child, depth + 1))
+            .sum(),
+    }
 }

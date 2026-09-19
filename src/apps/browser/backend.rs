@@ -35,7 +35,7 @@ pub fn convert(url: String, html: &str) -> Result<Document, String> {
 }
 fn convert_styled(url: String, html: &str, styles: &[String]) -> Result<Document, String> {
     let page = retro_page::convert(html, styles);
-    let markdown = htmd::HtmlToMarkdown::builder()
+    let mut markdown = htmd::HtmlToMarkdown::builder()
         .scripting_enabled(false)
         .add_handler(vec!["table"], super::html_tables::convert)
         .skip_tags(vec![
@@ -44,6 +44,12 @@ fn convert_styled(url: String, html: &str, styles: &[String]) -> Result<Document
         .build()
         .convert(&page.html)
         .map_err(|e| e.to_string())?;
+    if markdown.trim().is_empty() {
+        markdown = "# No readable page content\n\nThe server returned HTML, but it contains no text or images this reader can display. It may require JavaScript, a login, or an interactive challenge. Navigator does not execute page scripts.\n\nTry another page or a site's public text/RSS view if available.".into();
+    } else if html.contains("<script") && markdown.chars().count() < 80 && !markdown.contains("![")
+    {
+        markdown.push_str("\n\n**Limited static content:** the server returned very little readable content. Additional content may require JavaScript or a login, which this reader cannot perform.");
+    }
     let mut document = Document::new(url, markdown);
     document.appearance = page.appearance;
     Ok(document)

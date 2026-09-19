@@ -7,6 +7,7 @@ use bevy_egui::egui::*;
 #[derive(Clone)]
 pub(super) struct Table {
     pub layout: bool,
+    pub legacy: bool,
     pub weights: Vec<f32>,
     pub alignment: Vec<pulldown_cmark::Alignment>,
     pub rows: Vec<Vec<Block>>,
@@ -30,7 +31,7 @@ impl Table {
         } else {
             ui.available_width() / columns as f32
         };
-        if self.layout && narrowest < 140. * zoom {
+        if self.layout && !self.legacy && narrowest < 140. * zoom {
             let mut clicked = None;
             for cell in self.rows.iter().flatten() {
                 if let Some(link) = show_block(ui, cell, url, zoom, images) {
@@ -53,8 +54,12 @@ impl Table {
             .collect();
         let available = (ui.available_width() - 2.).max(1.);
         let widths = if self.layout && self.weights.len() == columns {
-            let total: f32 = self.weights.iter().sum();
-            self.weights.iter().map(|v| available * v / total).collect()
+            if self.legacy {
+                legacy_widths(&self.weights, available, zoom)
+            } else {
+                let total: f32 = self.weights.iter().sum();
+                self.weights.iter().map(|v| available * v / total).collect()
+            }
         } else {
             widths(&preferred, available, zoom)
         };
@@ -78,23 +83,35 @@ impl Table {
                                 Layout::top_down(Align::Min),
                                 |ui| {
                                     ui.set_width(*width);
-                                    Frame::none().inner_margin(6. * zoom).show(ui, |ui| {
-                                        ui.set_width((*width - 12. * zoom).max(1.));
-                                        if let Some(cell) = row.get(col) {
-                                            let mut cell = cell.clone();
-                                            cell.strong |= index == 0;
-                                            cell.alignment = Some(match self.alignment[col] {
-                                                pulldown_cmark::Alignment::Center => Align::Center,
-                                                pulldown_cmark::Alignment::Right => Align::Max,
-                                                _ => Align::Min,
-                                            });
-                                            if let Some(link) =
-                                                show_block(ui, &cell, url, zoom, images)
-                                            {
-                                                clicked = Some(link);
+                                    Frame::none()
+                                        .inner_margin(if self.legacy {
+                                            2. * zoom
+                                        } else {
+                                            6. * zoom
+                                        })
+                                        .show(ui, |ui| {
+                                            ui.set_width(
+                                                (*width
+                                                    - if self.legacy { 4. } else { 12. } * zoom)
+                                                    .max(1.),
+                                            );
+                                            if let Some(cell) = row.get(col) {
+                                                let mut cell = cell.clone();
+                                                cell.strong |= index == 0;
+                                                cell.alignment = Some(match self.alignment[col] {
+                                                    pulldown_cmark::Alignment::Center => {
+                                                        Align::Center
+                                                    }
+                                                    pulldown_cmark::Alignment::Right => Align::Max,
+                                                    _ => Align::Min,
+                                                });
+                                                if let Some(link) =
+                                                    show_block(ui, &cell, url, zoom, images)
+                                                {
+                                                    clicked = Some(link);
+                                                }
                                             }
-                                        }
-                                    });
+                                        });
                                 },
                             );
                         }
@@ -133,6 +150,24 @@ impl Table {
         clicked
     }
 }
+fn legacy_widths(preferred: &[f32], available: f32, zoom: f32) -> Vec<f32> {
+    let fixed: f32 = preferred.iter().filter(|v| **v <= 80.).sum::<f32>() * zoom;
+    let flexible: f32 = preferred.iter().filter(|v| **v > 80.).sum();
+    let total: f32 = preferred.iter().sum();
+    preferred
+        .iter()
+        .map(|v| {
+            if flexible == 0. {
+                return available * v / total;
+            }
+            if *v <= 80. {
+                return v * zoom;
+            }
+            (available - fixed).max(80. * zoom) * v / flexible
+        })
+        .collect()
+}
+
 fn widths(preferred: &[f32], available: f32, zoom: f32) -> Vec<f32> {
     let minimum = 80. * zoom;
     let free = (available - minimum * preferred.len() as f32).max(0.);

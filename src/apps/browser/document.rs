@@ -56,17 +56,24 @@ impl Document {
         let mut table: Option<super::tables::Table> = None;
         let mut row = Vec::new();
         let mut layout = false;
+        let mut legacy = false;
         let mut layout_widths = Vec::new();
         for event in Parser::new_ext(&markdown, Options::ENABLE_TABLES) {
             let inline_code = matches!(&event, Event::Code(_));
             match event {
                 Event::Html(ref html) | Event::InlineHtml(ref html)
-                    if html.trim().starts_with("<!--vibe-layout:") =>
+                    if html.trim().starts_with("<!--vibe-layout:")
+                        || html.trim().starts_with("<!--vibe-legacy:") =>
                 {
                     layout = true;
+                    legacy = html.trim().starts_with("<!--vibe-legacy:");
                     layout_widths = html
                         .trim()
-                        .strip_prefix("<!--vibe-layout:")
+                        .strip_prefix(if legacy {
+                            "<!--vibe-legacy:"
+                        } else {
+                            "<!--vibe-layout:"
+                        })
                         .and_then(|s| s.strip_suffix("-->"))
                         .unwrap_or("")
                         .split(',')
@@ -82,6 +89,7 @@ impl Document {
                     table = Some(super::tables::Table {
                         alignment,
                         layout: std::mem::take(&mut layout),
+                        legacy: std::mem::take(&mut legacy),
                         weights: std::mem::take(&mut layout_widths),
                         rows: Vec::new(),
                     });
@@ -384,5 +392,36 @@ mod nested_tests {
         assert_eq!(table.alignment[0], pulldown_cmark::Alignment::Right);
         assert_eq!(table.rows[1][0].spans[0].link.as_deref(), Some("/next"));
         assert_eq!(table.rows[1][1].spans[0].image.as_deref(), Some("x.png"));
+    }
+}
+
+#[cfg(test)]
+mod live_site_regressions {
+    #[test]
+    fn borderless_legacy_tables_drop_empty_decoration_columns() {
+        let page=super::super::backend::convert("https://example.test".into(),
+            "<table border='0'><tr><td>1.</td><td><div></div></td><td><a href='/story'>A sufficiently long story title</a></td></tr><tr><td colspan='2'></td><td>Discussion metadata</td></tr></table>").unwrap();
+        let table = page.blocks.iter().find_map(|b| b.table.as_ref()).unwrap();
+        assert!(table.layout && table.legacy);
+        assert_eq!(table.alignment.len(), 2);
+        assert!(table.weights[1] > table.weights[0] * 3.);
+        assert_eq!(table.rows[1][1].spans[0].link.as_deref(), Some("/story"));
+        assert_eq!(table.rows[2][1].spans[0].text, "Discussion metadata");
+    }
+    #[test]
+    fn script_only_responses_explain_missing_content() {
+        let page = super::super::backend::convert(
+            "https://example.test".into(),
+            "<html><body><script>loadFeed()</script><form><input></form></body></html>",
+        )
+        .unwrap();
+        assert!(page.markdown.contains("No readable page content"));
+        assert!(!page.markdown.contains("loadFeed"));
+        let page = super::super::backend::convert(
+            "https://example.test/login".into(),
+            "<a href='#main'>Skip to main content</a><script>login()</script>",
+        )
+        .unwrap();
+        assert!(page.markdown.contains("Limited static content"));
     }
 }

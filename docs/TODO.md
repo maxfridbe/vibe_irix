@@ -133,3 +133,12 @@ and WINTERM.md. The committed bundle export follows this source commit.
 - [x] Approximate flex/grid/float structure with nested borderless tables; stack narrow layouts.
 - [x] Capture classic gray, styled wide, and styled narrow comparisons for user evaluation.
 - [ ] User evaluation of typography and layout; extend supported CSS based on representative pages.
+
+## Real-site Navigator review
+
+- [x] Exercise live Hacker News, Reddit and old Reddit through the application network driver; capture wide/narrow images and send real results through notifyf.
+- [x] Fix borderless legacy table classification, decorative empty columns and compact rank/icon widths exposed by Hacker News.
+- [x] Explain script-only or minimal static responses instead of displaying a blank document. Reddit returned no static feed; old Reddit redirected to login in this environment.
+- [ ] Preserve table/cell backgrounds and more local typography (e.g. Hacker News orange header and off-white content area).
+
+Repeat the opt-in live review with `cargo test --test browser_live review_real_sites -- --ignored --nocapture`. Results and raw diagnostic responses remain under ignored `Artifacts/screenshots/live-sites/`; they are not published as source fixtures.

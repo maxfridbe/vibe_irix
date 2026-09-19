@@ -27,7 +27,9 @@ Supported first pass:
   legacy `bgcolor`/`text` attributes; hex, rgb() and the 16 basic HTML colors.
 - Flex rows, fixed grid column counts (up to four), and floated sibling groups
   become borderless tables. Flex columns retain source order. Nested layouts,
-  links, images and existing tables survive conversion.
+  links, images and existing tables survive conversion. Navigator also recognizes
+  legacy `border="0"` tables, drops wholly empty decoration columns, and keeps
+  small rank/icon columns compact rather than expanding them into empty space.
 - Fractional grid weights, percentage child widths and narrow sidebar heuristics
   guide column widths. Navigator stacks layout cells when a column would be too
   narrow; ordinary data tables remain scrollable.
