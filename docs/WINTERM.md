@@ -33,3 +33,12 @@ not rolled back. Applet execution is bounded, but there is no interactive signal
 or cancellation interface yet.
 
 BusyBox licensing and exact source: [vendor/busybox](../vendor/busybox/README.md).
+
+Android Winterm has a wrapping top key strip. Ctrl applies to the next letter or
+key, then releases; tap Ctrl again to cancel it. Left/right move the caret,
+up/down browse history, and Home/End move within the command. Tab inserts literal
+command whitespace (not completion). Esc discards the pending command. Ctrl+C
+discards an idle command, Ctrl+L clears output, Ctrl+A/E move to start/end, and
+Ctrl+U/K/W erase to start/end or the previous word. Running commands still have
+no signal/cancellation support. The Fn menu offers F1 help; F2–F12 are disabled
+until interactive terminal bindings exist. This strip is absent on other hosts.

@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(any(target_os = "android", test))]
+mod mobile_keys;
 
 const BACKGROUND: Color32 = Color32::from_rgb(0, 0, 112);
 const TEXT: Color32 = Color32::from_rgb(230, 230, 230);
@@ -15,6 +17,8 @@ pub(super) fn console(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(25));
     }
+    #[cfg(target_os = "android")]
+    mobile_keys::show(ui, w);
     let area = ui.available_rect_before_wrap();
     let over = ui.rect_contains_pointer(area);
     let tap = over
@@ -55,6 +59,7 @@ pub(super) fn console(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
 }
 
 fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
+    terminal_keys(ui, w);
     ui.horizontal(|ui| {
         ui.label(RichText::new("indigo% ").monospace().size(13.).color(TEXT));
         let response = ui.add_enabled(
@@ -105,6 +110,56 @@ fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
                 w.output.drain(..w.output.len() - 1000);
             }
             response.request_focus();
+        }
+    });
+}
+
+// Shared terminal editing semantics for hardware keys and the Android strip.
+fn terminal_keys(ui: &mut Ui, w: &mut ShellWindow) {
+    let id = Id::new(("winterm-input", w.id));
+    if !ui.memory(|m| m.has_focus(id)) {
+        return;
+    }
+    let escape = ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+    let cancel = ui.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::C));
+    if escape || cancel {
+        if w.terminal.busy() {
+            w.output
+                .push("Command is running; interactive signals are not supported yet.".into());
+        } else {
+            if cancel {
+                w.output.push(format!("indigo% {}^C", w.input));
+            }
+            w.input.clear();
+        }
+    }
+    if ui.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::L)) {
+        w.output.clear();
+    }
+    if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F1)) {
+        w.output.extend([
+            "Winterm: cd, pwd, clear, irixfetch, help; BusyBox commands and pipelines.",
+            "Arrows: cursor/history. Ctrl+A/E: start/end. Ctrl+U/K/W: erase line/word.",
+            "Ctrl+L: clear screen. Esc/Ctrl+C: discard command. No interactive TTY/signals yet.",
+        ].map(str::to_owned));
+    }
+    ui.input_mut(|i| {
+        for event in &mut i.events {
+            if let Event::Key {
+                key,
+                modifiers,
+                pressed: true,
+                ..
+            } = event
+            {
+                if modifiers.ctrl && matches!(key, Key::A | Key::E) {
+                    *key = if *key == Key::A { Key::Home } else { Key::End };
+                    *modifiers = Modifiers::NONE;
+                } else if *key == Key::Tab && modifiers.is_none() {
+                    // A literal tab is command whitespace; it must not move UI focus.
+                    *event = Event::Text("\t".into());
+                }
+            }
         }
     });
 }

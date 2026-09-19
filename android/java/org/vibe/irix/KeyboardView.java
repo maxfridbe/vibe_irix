@@ -41,8 +41,13 @@ public final class KeyboardView extends View {
     }
     @Override public boolean onCheckIsTextEditor() {return editing;}
     @Override public InputConnection onCreateInputConnection(EditorInfo info) {
-        info.inputType=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
-        info.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_FULLSCREEN|EditorInfo.IME_ACTION_NONE;
+        // The desktop edits commands, paths and code: preserve literal punctuation/spaces.
+        // Visible-password is an IME hint only; egui continues to display normal text.
+        // Keep multiline and Unicode input; do not force an ASCII-only keyboard.
+        info.inputType=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            |InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        info.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_FULLSCREEN
+            |EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_ACTION_NONE;
         info.initialSelStart=info.initialSelEnd=0;
         return new KeyboardConnection(this);
     }

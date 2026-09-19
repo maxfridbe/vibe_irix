@@ -118,3 +118,9 @@ and WINTERM.md. The committed bundle export follows this source commit.
 - [x] Recheck Android folder availability after a storage grant; show the exact settings path.
 - [x] Give script animation an independent deadline; batch input before painting and fast-path in-view GL triangles.
 - [ ] Verify teapot interaction, Samsung keyboard Enter, and Xdefaults persistence on the physical phone.
+
+## Literal Android keyboard input
+
+- [x] Request visible-password/no-suggestions input with no personalized learning for the desktop's command, code and path entry; preserve Unicode/multiline support.
+- [ ] Verify Samsung preserves `cd ..`, repeated spaces and punctuation with these hints; investigate composition events if it still rewrites input.
+- [x] Add an Android-only Winterm top key strip: one-shot Ctrl, Esc, Tab, arrows, Home/End, and Fn menu (F1 help; unbound F2–F12 disabled). Desktop/web do not show it.

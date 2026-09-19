@@ -359,3 +359,7 @@ jobs share the event loop; network access is subject to CORS and rejects redirec
 - **REQ-INPUT-ANDROID-001**: Treat Android IME committed LF/CRLF as Enter, finish composition before keyboard editing, and preserve multiline text entry.
 - **REQ-ANIM-002**: Script animation deadlines must progress under continuous pointer input; process bounded input batches before painting once.
 - **REQ-PREF-ANDROID-001**: Android settings use visible `Xdefaults` in the granted folder, preserving the X-resources format and importing legacy `.Xdefaults`; create defaults immediately and refresh mount availability after granting access.
+
+- **REQ-INPUT-ANDROID-002**: Request literal, uncorrected keyboard input without personalized learning for code/command/path entry; retain Unicode and multiline editing. OEM keyboard behavior requires device verification.
+
+- **REQ-UI-ANDROID-KEYS-001**: Only Android Winterm exposes a wrapping top key strip with one-shot Ctrl, Esc, Tab, arrows, Home/End and a function-key menu; retain terminal focus and mark unsupported function bindings unavailable.

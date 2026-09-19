@@ -71,3 +71,37 @@ fn terminal_keyboard_busybox_pipeline_and_working_directory() {
     );
     h.capture("screenshots/winterm-busybox.png");
 }
+
+#[test]
+fn terminal_editing_keys_preserve_literal_text_and_clear_commands() {
+    let mut h = Harness::default();
+    h.shell.desktop.windows.clear();
+    let id = h.shell.desktop.launch(AppKind::Console);
+    h.settle();
+    h.frame(vec![Event::Text("cd ..".into())]);
+    assert_eq!(h.shell.desktop.window(id).input, "cd ..");
+    h.key(Key::A, Modifiers::CTRL);
+    h.frame(vec![Event::Text("x".into())]);
+    assert_eq!(h.shell.desktop.window(id).input, "xcd ..");
+    h.key(Key::E, Modifiers::CTRL);
+    h.frame(vec![Event::Text("y".into())]);
+    assert_eq!(h.shell.desktop.window(id).input, "xcd ..y");
+    h.key(Key::U, Modifiers::CTRL);
+    assert_eq!(h.shell.desktop.window(id).input, "");
+    h.frame(vec![Event::Text("discard".into())]);
+    h.key(Key::Escape, Modifiers::NONE);
+    assert_eq!(h.shell.desktop.window(id).input, "");
+    h.frame(vec![Event::Text("cancel".into())]);
+    h.key(Key::C, Modifiers::CTRL);
+    assert_eq!(h.shell.desktop.window(id).input, "");
+    assert!(
+        h.shell
+            .desktop
+            .window(id)
+            .output
+            .iter()
+            .any(|s| s.ends_with("cancel^C"))
+    );
+    h.key(Key::L, Modifiers::CTRL);
+    assert!(h.shell.desktop.window(id).output.is_empty());
+}
