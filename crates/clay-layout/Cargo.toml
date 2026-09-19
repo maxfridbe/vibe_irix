@@ -1,0 +1,8 @@
+[package]
+name = "clay-layout"
+version = "0.1.0"
+edition = "2024"
+license = "Zlib"
+description = "Native Rust port of Clay's renderer-independent layout core"
+
+[dependencies]

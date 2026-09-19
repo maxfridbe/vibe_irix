@@ -1,0 +1,10 @@
+# Copy to ~/.config/vibeirix.yml (or $XDG_CONFIG_HOME/vibeirix.yml).
+# Each entry appears as /mnt/linux/<name> on Linux, or /mnt/<platform>/<name>.
+# Exported directories must already exist. Restart after changing this file.
+mounts:
+  - name: files
+    path: ~/.local/share/vibeirix/files
+    read_only: false
+  # - name: documents
+  #   path: ~/Documents
+  #   read_only: true

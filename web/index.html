@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Vibe IRIX {{APP_VERSION}}</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; background: #4c7094; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+        #loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px;
+            align-items: center; justify-content: center; color: #eef2f7; font: 16px sans-serif; }
+        #loading img { width: 128px; height: 128px; }
+        #directory-panel { position:fixed; inset:0; background:#0006; z-index:10; display:grid; place-items:center; }
+        #directory-panel[hidden], #directory-error[hidden] { display:none; }
+        #directory-panel section { max-width:430px; margin:20px; padding:18px; background:#c0c0c0; color:#141418; border:3px ridge #eee; font:16px Arial,sans-serif; }
+        #directory-panel button, #directory-error button { min-height:44px; margin:4px; }
+        #directory-error { position:fixed; bottom:0; left:0; right:0; z-index:11; background:#ffe5b0; padding:8px; font:14px sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="loading"><img src="logo.svg" alt=""><strong>Vibe IRIX {{APP_VERSION}}</strong><span id="status">Starting the desktop…</span></div>
+    <canvas id="game-canvas" tabindex="0" aria-label="Vibe IRIX desktop"></canvas>
+    <div id="directory-panel" hidden role="dialog" aria-modal="true" aria-labelledby="directory-title">
+      <section><strong id="directory-title">Your Vibe IRIX folder</strong><p id="directory-message"></p>
+      <button id="directory-connect">Choose folder…</button><button id="directory-fallback">Use browser-only storage</button></section>
+    </div>
+    <div id="directory-error" hidden role="alert"><span id="directory-error-text"></span><button id="directory-retry">Retry saves</button></div>
+    <script type="module">
+        import init from './{{GAME_NAME}}.js';
+        import {installDirectoryUI} from './directory.mjs';
+        const canvas = document.getElementById('game-canvas');
+        installDirectoryUI(canvas);
+        canvas.addEventListener('contextmenu', event => event.preventDefault());
+        canvas.addEventListener('wheel', event => event.preventDefault(), { passive: false });
+        canvas.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '0', 's'].includes(event.key)) event.preventDefault();
+        });
+        try {
+            await init();
+            document.getElementById('loading').remove();
+            canvas.focus();
+        } catch (error) {
+            if (String(error).includes('Using exceptions for control flow')) {
+                document.getElementById('loading').remove();
+                canvas.focus();
+            } else {
+                document.getElementById('status').textContent = `Unable to start: ${error.message || error}`;
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

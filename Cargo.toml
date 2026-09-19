@@ -1,0 +1,109 @@
+[package]
+name = "vibe_irix"
+version = "26.9.19+rev.0"
+edition = "2024"
+
+[dependencies]
+markup5ever_rcdom = "=0.38.0"
+chrono = "=0.4.44"
+base64 = "=0.22.1"
+wasmi = { version = "=1.1.0", default-features = false, features = ["std"] }
+boa_gc = "=0.21.1"
+# Android devices can use pointers incompatible with Boa's NaN-boxed values.
+# Exercise the portable representation on every host, including desktop tests.
+boa_engine = { version = "=0.21.1", default-features = false, features = ["jsvalue-enum"] }
+chess = "=3.2.0"
+clay-layout = { path = "crates/clay-layout" }
+resvg = { version = "=0.45.1", default-features = false, features = ["text", "raster-images"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+bevy_egui = { version = "=0.31.1", default-features = false, features = ["default_fonts", "render"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+web-time = "=1.1.0"
+serde_yaml = "=0.9.34"
+# GameBase's Bevy host, trimmed to the vector desktop's 2D rendering needs.
+bevy = { version = "=0.15.3", default-features = false, features = [
+    "android-native-activity", "bevy_asset", "bevy_color",
+    "bevy_core_pipeline", "bevy_render", "bevy_audio", "wav", "bevy_sprite", "bevy_winit",
+    "multi_threaded", "png", "webgl2", "x11"
+] }
+# Embeds the assets/ folder into the binary/APK so no runtime file IO is
+# needed on Android (where Bevy's AssetServer cannot read loose files).
+bevy_embedded_assets = "0.12"
+htmd = "=0.5.5"
+pulldown-cmark = "=0.13.0"
+url = "2"
+oxc = { version = "=0.149.0", default-features = false, features = ["codegen", "transformer", "semantic"] }
+# Browser build: ahash (via bevy) pulls getrandom 0.3, which refuses to
+# compile for wasm32-unknown-unknown unless the JS backend is enabled —
+# this feature plus RUSTFLAGS --cfg getrandom_backend="wasm_js" (set by
+# build_web.sh and the CI web job).
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "=0.21.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+boa_engine = { version = "=0.21.1", default-features = false, features = ["jsvalue-enum", "js"] }
+getrandom = { version = "0.3", features = ["wasm_js"] }
+wasm-bindgen = "=0.2.128"
+wasm-bindgen-futures = "=0.4.78"
+js-sys = "=0.3.105"
+web-sys = { version = "=0.3.105", features = ["Window", "Storage", "Request", "RequestInit", "RequestRedirect", "RequestCredentials", "Response", "Headers", "AbortController", "AbortSignal", "ReadableStream", "ReadableStreamDefaultReader"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { version = "=3.4.1", features = ["charset"] }
+
+# The library build is what Android consumes (cdylib for cargo-apk /
+# NativeActivity, staticlib for other embedding scenarios). The rlib lets
+# the desktop binary below reuse the same code.
+[lib]
+name = "vibe_irix"
+path = "src/lib.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Desktop entry point (Linux native + Windows cross-compile).
+[[bin]]
+name = "vibe_irix"
+path = "src/main.rs"
+
+# Size-optimized profile used ONLY by the browser build (build_web.sh / CI
+# web job). Native platforms keep the default speed-optimized release.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+# --- cargo-apk configuration (primary Android path) ---
+[package.metadata.android]
+package = "org.vibe.irix"
+label = "Vibe IRIX"
+assets = "assets"
+resources = "assets/android-res"
+
+# Development signing is supplied by Tooling/build-phone.sh from the local home directory.
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 34
+
+[package.metadata.android.application]
+icon = "@mipmap/ic_launcher"
+label = "Vibe IRIX"
+extract_native_libs = true
+theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+
+[package.metadata.android.application.activity]
+orientation = "sensorLandscape"
+config_changes = "orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode"
+
+# Keep SVG filter and scan conversion work responsive in local debug builds.
+[profile.dev.package.resvg]
+opt-level = 2
+[profile.dev.package.tiny-skia]
+opt-level = 2

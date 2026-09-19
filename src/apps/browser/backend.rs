@@ -1,0 +1,119 @@
+//! Network and HTML conversion run outside the desktop UI thread.
+use super::document::Document;
+use url::Url;
+
+pub fn address(input: &str, base: Option<&str>) -> Result<String, String> {
+    let input = input.trim();
+    if input == "about:home" {
+        return Ok(input.into());
+    }
+    let url = if let Some(base) = base {
+        Url::parse(base).and_then(|base| base.join(input))
+    } else {
+        Url::parse(input).or_else(|_| Url::parse(&format!("https://{input}")))
+    }
+    .map_err(|e| e.to_string())?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return Err("Only HTTP and HTTPS pages are supported.".into());
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("Enter an address without embedded credentials.".into());
+    }
+    Ok(url.into())
+}
+
+pub fn convert(url: String, html: &str) -> Result<Document, String> {
+    let markdown = htmd::HtmlToMarkdown::builder()
+        .scripting_enabled(false)
+        .add_handler(vec!["table"], super::html_tables::convert)
+        .skip_tags(vec![
+            "script", "style", "head", "iframe", "object", "embed", "svg", "form",
+        ])
+        .build()
+        .convert(html)
+        .map_err(|e| e.to_string())?;
+    Ok(Document::new(url, markdown))
+}
+
+#[cfg(test)]
+pub fn fetch(url: &str) -> Result<Document, String> {
+    bevy::tasks::block_on(fetch_cancelled(
+        url,
+        &std::sync::atomic::AtomicBool::new(false),
+    ))
+}
+pub async fn fetch_cancelled(
+    url: &str,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Document, String> {
+    let request = crate::network::Request {
+        url: url.into(),
+        limit: 2 * 1024 * 1024,
+        headers: std::collections::BTreeMap::from([
+            ("User-Agent".into(), "VibeIRIX-Navigator/1.0".into()),
+            (
+                "Accept".into(),
+                "text/html, text/markdown, text/plain;q=0.8".into(),
+            ),
+        ]),
+        ..Default::default()
+    };
+    let response = crate::network::driver()
+        .request(request, "Markdown Navigator / page")
+        .wait_async(cancel)
+        .await?;
+    if !(200..300).contains(&response.status) {
+        return Err(format!("HTTP {}", response.status));
+    }
+    let kind = response
+        .headers
+        .get("content-type")
+        .map(String::as_str)
+        .unwrap_or("text/html")
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let body = response.text();
+    match kind.as_str() {
+        "text/html" | "application/xhtml+xml" => convert(response.url, &body),
+        "text/markdown" => Ok(Document::new(response.url, body)),
+        "text/plain" => Ok(Document::new(response.url, format!("````\n{body}\n````"))),
+        _ => Err(format!(
+            "Cannot display {kind}; Navigator reads text pages."
+        )),
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    #[test]
+    fn fetch_follows_redirects_and_converts_response() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            for response in [
+                "HTTP/1.1 302 Found\r\nLocation: /docs/page\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string(),
+                { let html = "<h1>Network page</h1><p><a href='next'>Continue</a></p><script>for(;;){}</script>";
+                  format!("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}", html.len()) }
+            ] {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream.set_read_timeout(Some(std::time::Duration::from_secs(3))).unwrap();
+                let mut buffer = [0; 4096];
+                assert!(stream.read(&mut buffer).unwrap() > 0);
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        let page = fetch(&base).unwrap();
+        server.join().unwrap();
+        assert_eq!(page.url, format!("{base}/docs/page"));
+        assert!(page.markdown.contains("# Network page"));
+        assert!(!page.markdown.contains("for(;;)"));
+        assert_eq!(
+            address("next", Some(&page.url)).unwrap(),
+            format!("{base}/docs/next")
+        );
+    }
+}

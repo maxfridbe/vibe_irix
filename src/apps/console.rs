@@ -1,0 +1,88 @@
+use super::*;
+
+const BACKGROUND: Color32 = Color32::from_rgb(0, 0, 112);
+const TEXT: Color32 = Color32::from_rgb(230, 230, 230);
+const CURSOR: Color32 = Color32::from_rgb(0, 255, 255);
+
+pub(super) fn console(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
+    let area = ui.available_rect_before_wrap();
+    let over = ui.rect_contains_pointer(area);
+    let tap = over
+        && ui.input(|i| {
+            i.pointer.any_released() && i.pointer.interact_pos().is_some_and(|p| area.contains(p))
+        });
+    let input_id = Id::new(("winterm-input", w.id));
+    let active = d.active == Some(w.id);
+    let active_id = input_id.with("was-active");
+    let was_active = ui
+        .data(|data| data.get_temp::<bool>(active_id))
+        .unwrap_or(false);
+    ui.data_mut(|data| data.insert_temp(active_id, active));
+    if active && (!was_active || tap || !ui.ctx().wants_keyboard_input()) {
+        ui.memory_mut(|memory| memory.request_focus(input_id));
+    }
+    crate::scroll::styled_pane(
+        ui,
+        Id::new((w.id, "console")),
+        ui.available_height(),
+        BACKGROUND,
+        crate::scroll::PaneStyle {
+            rail: crate::scroll::RailSide::Left,
+            content_padding: 2.,
+            stick_to_bottom: true,
+        },
+        |ui| {
+            ui.spacing_mut().item_spacing = vec2(0., 0.);
+            ui.visuals_mut().override_text_color = Some(TEXT);
+            ui.visuals_mut().text_cursor.stroke = Stroke::new(1.5_f32, CURSOR);
+            ui.visuals_mut().selection.bg_fill = Color32::from_rgb(52, 75, 160);
+            for line in &w.output {
+                ui.label(RichText::new(line).monospace().size(13.).color(TEXT));
+            }
+            prompt(ui, w, d);
+        },
+    );
+}
+
+fn prompt(ui: &mut Ui, w: &mut ShellWindow, d: &mut Desktop) {
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("indigo% ").monospace().size(13.).color(TEXT));
+        let response = ui.add(
+            TextEdit::singleline(&mut w.input)
+                .id(Id::new(("winterm-input", w.id)))
+                .font(FontId::monospace(13.))
+                .text_color(TEXT)
+                .frame(false)
+                .desired_width(ui.available_width()),
+        );
+        if response.has_focus()
+            && ui.input(|i| i.key_pressed(Key::ArrowUp))
+            && !w.history.is_empty()
+        {
+            w.history_cursor = w.history_cursor.saturating_sub(1);
+            w.input = w.history[w.history_cursor].clone();
+        }
+        if response.has_focus() && ui.input(|i| i.key_pressed(Key::ArrowDown)) {
+            w.history_cursor = (w.history_cursor + 1).min(w.history.len());
+            w.input = w.history.get(w.history_cursor).cloned().unwrap_or_default();
+        }
+        if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            let line = std::mem::take(&mut w.input);
+            if line.trim() == "clear" {
+                w.output.clear();
+            } else {
+                w.output.push(format!("indigo% {line}"));
+                let result = d.system.command(&line);
+                w.output.extend(result.lines().map(str::to_owned));
+            }
+            if !line.is_empty() {
+                w.history.push(line);
+                w.history_cursor = w.history.len();
+            }
+            if w.output.len() > 1000 {
+                w.output.drain(..w.output.len() - 1000);
+            }
+            response.request_focus();
+        }
+    });
+}

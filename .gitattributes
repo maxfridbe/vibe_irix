@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.png -text
+*.jpg -text
+*.gif -text
+*.ttf -text
+*.wasm -text
+# Preserve upstream source formatting.
+vendor/** -whitespace

@@ -1,0 +1,20 @@
+# Implementation screenshots
+
+These are captures of the implemented UI, not design mockups.
+
+- `horizontal-toolchest.png`, `horizontal-touch-controls.png`: horizontal layout with classic and large controls.
+- `native-horizontal-toolchest.png`, `native-horizontal-menu.png`: orientation changed through native Settings input, followed by opening the horizontal Desktop menu.
+- `native-desktop.png`: actual Bevy application under Xvfb, rendered by Mesa llvmpipe.
+- `native-wheel-zoom.png`, `native-wheel-restored.png`: Ctrl+wheel up/down over the icon thumbwheel scales the shell and then restores its layout.
+- `native-scaled.png`: same native app after keyboard zoom from 100% to 110%.
+- `native-settings.png`: Desktop Settings opened through native mouse input at 110% scale.
+- `native-touch-pen.png`, `native-hold-menu.png`: large controls and a pointer-only pen context menu through native input.
+- `native-140-percent.png`: after Ctrl+minus reduces the whole interface from 150% to 140%.
+- `native-resized.png`, `native-resized-reset.png`: native viewport reduced to 960×600, before and after Ctrl+0 resets scale.
+- `native-150-percent.png`: native interface at 150% keyboard zoom with touch/pen controls active.
+- `independent-icon-zoom.png`: Directory View icons at 100 px alongside an independently sized Icon Catalog.
+- `touch-pen-controls.png`: larger controls and window chrome for touch and pen.
+- `catalog-controls.png`: large vector icons, the vertical catalog zoom wheel and arrow-ended scrollbar based on the additional controls reference.
+- `desktop.png`, `vector-settings.png`, `scaled-ui.png`: the same egui UI tessellated and rasterized by the display-independent capture example.
+
+Reproduce native captures with `Tooling/native-smoke.py` as documented in the root README. Reproduce CPU captures with `cargo run --example capture`.

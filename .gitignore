@@ -1,0 +1,40 @@
+# Generated outputs and local build tools
+/Artifacts/*
+!/Artifacts/README.md
+/target/
+/crates/*/target/
+/dist/
+
+# Gradle/local Android state
+.gradle/
+**/build/
+**/.cxx/
+**/jniLibs/
+local.properties
+*.apk
+*.idsig
+
+# Local logs, sessions, editor caches
+*.log
+.vibe-irix-session.json*
+__pycache__/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Private credentials and signing material
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
+
+# Local agent state and personal desktop resources
+/.agents/
+/.codex/
+/.Xdefaults
