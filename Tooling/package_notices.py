@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def package(destination):
     destination = Path(destination) / 'third-party'
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / 'LICENSE', destination / 'Vibe-IRIX-LICENSE')
     for name in ('busybox', 'haiku', 'freeglut'):
         shutil.copytree(ROOT / 'vendor' / name, destination / name, dirs_exist_ok=True)
     egui = destination / 'egui_glow'

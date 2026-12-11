@@ -1,0 +1,87 @@
+name: Build packages
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux, windows, web, android-armv7, android-armv8, android-x86, android-x86_64]
+    env:
+      TARGET: ${{ matrix.target }}
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '64'
+      CARGO_PROFILE_WASM_RELEASE_OPT_LEVEL: s
+      CARGO_PROFILE_WASM_RELEASE_LTO: 'false'
+      CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS: '64'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Rust and native dependencies
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          case "$TARGET" in
+            linux)
+              sudo apt-get update
+              sudo apt-get install -y libasound2-dev libx11-dev libudev-dev pkg-config ;;
+            windows)
+              rustup target add x86_64-pc-windows-gnu
+              sudo apt-get update
+              sudo apt-get install -y g++-mingw-w64-x86-64 ;;
+            web)
+              rustup target add wasm32-unknown-unknown
+              version=$(awk '/^name = "wasm-bindgen"$/{getline; print $3; exit}' Cargo.lock | tr -d '"')
+              cargo install wasm-bindgen-cli --locked --version "=$version" ;;
+            android-*)
+              triple=$(PYTHONPATH=Tooling python3 -c 'import sys; from android_targets import ANDROID_TARGETS; print(ANDROID_TARGETS[sys.argv[1]][1])' "${TARGET#android-}")
+              rustup target add "$triple"
+              cargo install cargo-apk --locked --version '=0.10.0' ;;
+          esac
+      - name: Prepare SDK and disposable development signing key
+        if: startsWith(matrix.target, 'android-')
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build and verify package
+        run: |
+          ./full_build.sh "$TARGET" || { tail -100 Artifacts/logs/full-build-*/*.log; exit 1; }
+          version=$(cat version.txt)
+          case "$TARGET" in
+            linux) file="linux/$version/vibe-irix-$version-linux-x86_64-release.tar.gz" ;;
+            windows) file="windows/$version/vibe-irix-$version-windows-x86_64-release.zip" ;;
+            web) file="web/$version/vibe-irix-$version-web-wasm-release.tar.gz" ;;
+            android-*) file="android/$version/vibe-irix-$version-${TARGET#android-}-release.apk" ;;
+          esac
+          test -s "Artifacts/packages/$file"
+          mkdir delivery
+          cp "Artifacts/packages/$file" delivery/
+          cd delivery
+          sha256sum "${file##*/}" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vibe-irix-${{ matrix.target }}
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

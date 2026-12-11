@@ -109,3 +109,13 @@ Winterm's experimental [BusyBox WASM bridge](docs/WINTERM.md) runs virtual
 filesystem applets and starts with `irixfetch`.
 
 ![glteapot using the TypeScript GL API](screenshots/glteapot.png)
+
+## License and downloads
+
+Vibe IRIX project code is available under the [MIT License](LICENSE).
+Third-party components and assets retain their own terms, including the
+[BusyBox WASM guest and corresponding source](vendor/busybox/README.md),
+[fonts](assets/fonts/README.md), Clay, egui_glow, Haiku and freeglut.
+
+Download builds from [GitHub Actions](../../actions/workflows/packages.yml).
+See [package verification and development signing](docs/BUILDING.md#github-actions).
