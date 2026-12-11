@@ -3,8 +3,25 @@ import unittest
 import zipfile
 from pathlib import Path
 from apk_checks import check_resource_table, check_static_cpp_symbols, check_js_value_representation
+from android_targets import ANDROID_TARGETS, check_apk_abi
 
 class ApkChecks(unittest.TestCase):
+    def test_package_must_match_requested_abi(self):
+        for architecture, (abi, _) in ANDROID_TARGETS.items():
+            library = f'lib/{abi}/libvibe_irix.so'
+            with self.subTest(architecture=architecture):
+                self.assertEqual(check_apk_abi([library], architecture), library)
+                with self.assertRaisesRegex(ValueError, 'Expected only'):
+                    check_apk_abi([], architecture)
+                with self.assertRaisesRegex(ValueError, 'Missing application'):
+                    check_apk_abi([f'lib/{abi}/libwrong.so'], architecture)
+                for other_abi, _ in ANDROID_TARGETS.values():
+                    if other_abi != abi:
+                        with self.assertRaisesRegex(ValueError, 'Expected only'):
+                            check_apk_abi([f'lib/{other_abi}/libvibe_irix.so'], architecture)
+                        with self.assertRaisesRegex(ValueError, 'Expected only'):
+                            check_apk_abi([library, f'lib/{other_abi}/libvibe_irix.so'], architecture)
+
     def test_nan_boxed_runtime_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'jsvalue-enum'):
             check_js_value_representation(b'ELF\0this platform is not compatible with a nan-boxed `JsValueInner`')

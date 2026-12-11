@@ -2,6 +2,10 @@
 
 These are captures of the implemented UI, not design mockups.
 
+- `android-armv7.png`: existing capture supplied with the ARMv7 port, showing
+  its GLES2 desktop. It predates the multi-ABI build integration and is not
+  evidence that the integrated ARM64/x86 packages have been run.
+
 - `horizontal-toolchest.png`, `horizontal-touch-controls.png`: horizontal layout with classic and large controls.
 - `native-horizontal-toolchest.png`, `native-horizontal-menu.png`: orientation changed through native Settings input, followed by opening the horizontal Desktop menu.
 - `native-desktop.png`: actual Bevy application under Xvfb, rendered by Mesa llvmpipe.
@@ -18,3 +22,8 @@ These are captures of the implemented UI, not design mockups.
 - `desktop.png`, `vector-settings.png`, `scaled-ui.png`: the same egui UI tessellated and rasterized by the display-independent capture example.
 
 Reproduce native captures with `Tooling/native-smoke.py` as documented in the root README. Reproduce CPU captures with `cargo run --example capture`.
+
+For a fresh Android capture, launch the installed app on a test device and run
+`adb exec-out screencap -p > screenshots/android-armv7.png` (select the device
+with `-s` when needed). Review the capture before committing it; keep personal
+notifications, device identifiers and host directories out of published images.

@@ -6,6 +6,11 @@ import unittest
 from audit_publication import audit, inspect
 
 class PublicationAuditTests(unittest.TestCase):
+    def test_personal_identifier_is_redacted_and_word_bounded(self):
+        report=inspect(b'/home/private-login/project\nPRIVATE-LOGIN', 'fixture', ['private-login'])
+        self.assertEqual(len(report),2)
+        self.assertNotIn('private-login',json.dumps(report))
+        self.assertEqual(inspect(b'notprivate-login', 'fixture', ['private-login']),[])
     def test_report_redacts_matched_values(self):
         token='gh'+'p_'+'x'*36
         report=inspect(token.encode(),'fixture')

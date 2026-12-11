@@ -16,8 +16,8 @@ public final class KeyboardView extends View {
     private boolean editing;
     public KeyboardView(Context context) {
         super(context);
-        setFocusable(true);
-        setFocusableInTouchMode(true);
+        setFocusable(false);
+        setFocusableInTouchMode(false);
     }
     void emit(String kind,String text) {events.add(new JSONArray().put(kind).put(text));}
     String drain() {
@@ -31,12 +31,16 @@ public final class KeyboardView extends View {
         editing=enabled;
         InputMethodManager manager=(InputMethodManager)getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if(enabled && (changed || tapped)) {
+            setFocusable(true);
+            setFocusableInTouchMode(true);
             requestFocus();
             if(changed) manager.restartInput(this);
             manager.showSoftInput(this,InputMethodManager.SHOW_IMPLICIT);
         } else if(!enabled && changed) {
             manager.hideSoftInputFromWindow(getWindowToken(),0);
             clearFocus();
+            setFocusable(false);
+            setFocusableInTouchMode(false);
         }
     }
     @Override public boolean onCheckIsTextEditor() {return editing;}

@@ -4,6 +4,8 @@
 pub mod android;
 pub(crate) mod audio;
 pub mod clock;
+#[cfg(target_os = "android")]
+pub mod gles2_runner;
 #[cfg(any(target_os = "android", test))]
 pub(crate) mod keyboard;
 pub mod tasks;

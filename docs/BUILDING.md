@@ -5,14 +5,17 @@ also resolve their own location when called from another directory.
 
 ```sh
 ./full_build.sh --check
-./full_build.sh                   # Release packages for installed targets
+./full_build.sh                   # Require Linux, Windows, WASM and all Android ABIs
+./full_build.sh android           # Require all four Android ABIs
+./full_build.sh --available       # Build installed targets, explicitly allowing skips
 ./full_build.sh --debug linux web # Explicit selection; missing prerequisites fail
 ./full_build.sh --all             # Strict: any unavailable platform fails
 ```
 
-The default skips unavailable toolchains and records the reason. A failed build
+The default requires every release target and records missing prerequisites as failures. A failed build
 always makes the command fail, while the remaining selected targets are attempted.
-`--all` is a strict readiness/build check: Linux and macOS currently require their
+`--available` opts in to skipping missing tools. `--all` additionally requires macOS:
+Linux and macOS currently require their
 respective host OS, so a typical machine cannot satisfy every target. Use separate
 platform jobs for a complete release. No command in `full_build.sh` installs SDKs,
 bump versions, deploys to a device or sends notifications.
@@ -48,11 +51,14 @@ Generated files are ignored by Git. Do not force-add `Artifacts/` when publishin
   `Cargo.lock`. `Tooling/build_web.sh [--debug]`. Optional recent `wasm-opt` reduces
   size further. Install tools explicitly, for example:
   `cargo install wasm-bindgen-cli --version 0.2.128 --locked --root Artifacts/tools`.
-- **Android:** cargo-apk, aarch64-linux-android Rust target, Java compiler, SDK 34,
+- **Android:** cargo-apk, Java compiler, SDK 34,
   build-tools 34.0.0, NDK 26.1.10909125 and a local development keystore at `~/.android/debug.keystore`.
-  `Tooling/build_android.sh [--debug]` is the supported NativeActivity pipeline.
-  `Tooling/build-phone.sh [--release]` remains its lower-level compatibility entry.
-  Packaging verifies signatures, resources, native symbols and JS-value portability.
+  `Tooling/build_android.sh [--debug] [--arch armv7|armv8|x86|x86_64]` is the
+  supported NativeActivity pipeline; without `--arch` it builds all four ABIs.
+  Install Rust targets `armv7-linux-androideabi`, `aarch64-linux-android`,
+  `i686-linux-android`, and `x86_64-linux-android` for the complete matrix.
+  `Tooling/build-phone.sh [--release] [--arch ...]` builds one ABI (default ARM64).
+  Packaging verifies the exact ABI, signatures, resources, native symbols and JS-value portability.
   Current development packages use the standard Android debug key even when
   optimized; set up private release signing separately before public distribution.
 - **Windows:** x86_64-pc-windows-gnu Rust target and MinGW-w64 C/C++ toolchain.

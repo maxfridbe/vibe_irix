@@ -18,6 +18,8 @@ pub struct Shell {
     pub applications: crate::application::ApplicationRegistry,
     pending_close: Option<u64>,
     pending_load: bool,
+    pending_shutdown: bool,
+    osk: osk::OnScreenKeyboard,
     styled: bool,
     preferences: crate::preferences::Autosave,
     last_icon_size: Option<f32>,
@@ -43,6 +45,11 @@ const DESKTOP_ICONS: [(&str, Icon, AppKind); 6] = [
     ("Quick Answers", Icon::App(AppKind::Help), AppKind::Help),
 ];
 impl Shell {
+    /// Drains synthetic keyboard events produced by the in-app on-screen keyboard.
+    pub fn take_osk_events(&mut self) -> Vec<Event> {
+        self.osk.take_events()
+    }
+
     /// Standalone egui host used by the display-independent test harness.
     pub fn show(&mut self, ctx: &Context, time: f64) {
         self.show_inner(ctx, time, true);
@@ -115,6 +122,12 @@ impl Shell {
             ctx.move_to_top(LayerId::new(Order::Middle, Id::new(("irix-window", id))));
         }
         self.confirmations(ctx);
+        let strip_h = if self.desktop.large_controls {
+            58.
+        } else {
+            39.
+        };
+        self.osk.show(ctx, strip_h);
         crate::apps::reap_resources(ctx, &self.desktop.windows);
         if !self.desktop.windows.iter().any(|w| {
             Some(w.id) == self.desktop.active && !w.minimized && w.on_desk(self.desktop.desk)
@@ -134,4 +147,5 @@ impl Shell {
 mod actions;
 mod desktop;
 mod input;
+mod osk;
 mod toolchest;

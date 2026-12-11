@@ -41,13 +41,15 @@ impl Shell {
                 let desktop_response =
                     ui.interact(screen, Id::new("desktop-context"), Sense::click_and_drag());
                 let p = ui.painter();
-                // Subtle ruled pattern, generated as geometry at the current pixel density.
+                // Subtle ruled pattern, disabled on embedded to save ~200 lines and CPU tessellation
+                /*
                 for y in (0..screen.height() as usize).step_by(4) {
                     p.line_segment(
                         [pos2(0., y as f32), pos2(screen.right(), y as f32)],
                         Stroke::new(0.4f32, Color32::from_white_alpha(5)),
                     );
                 }
+                */
                 p.text(
                     pos2(screen.right() - 33., screen.bottom() - 75.),
                     Align2::RIGHT_BOTTOM,

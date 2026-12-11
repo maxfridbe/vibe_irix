@@ -70,20 +70,48 @@ fn decode(batch: &str) -> Result<Vec<Event>, serde_json::Error> {
 }
 
 #[cfg(target_os = "android")]
-pub fn receive(
-    mut inputs: bevy::prelude::Query<&mut bevy_egui::EguiInput>,
-    mut pending: bevy::prelude::Local<Vec<Event>>,
-) {
+pub fn poll_events(pending: &mut Vec<Event>) -> Vec<Event> {
     let result = super::android::keyboard_events()
         .and_then(|batch| decode(&batch).map_err(|error| error.to_string()));
     match result {
         Ok(events) => {
             pending.extend(events);
-            if let Some(mut input) = inputs.iter_mut().next() {
-                input.0.events.extend(next_frame(&mut pending));
-            }
+            next_frame(pending)
         }
-        Err(error) => bevy::log::warn!("Android keyboard: {error}"),
+        Err(error) => {
+            bevy::log::warn!("Android keyboard: {error}");
+            Vec::new()
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn sync_ime(editing: bool, tapped: bool, was_editing: &mut bool) {
+    if editing != *was_editing || tapped {
+        let state = if tapped {
+            "tap"
+        } else if editing {
+            "on"
+        } else {
+            "off"
+        };
+        match super::android::keyboard_state(state) {
+            Ok(()) => *was_editing = editing,
+            Err(error) => bevy::log::warn!("Android keyboard: {error}"),
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn receive(
+    mut inputs: bevy::prelude::Query<&mut bevy_egui::EguiInput>,
+    mut pending: bevy::prelude::Local<Vec<Event>>,
+) {
+    let events = poll_events(&mut pending);
+    if !events.is_empty() {
+        if let Some(mut input) = inputs.iter_mut().next() {
+            input.0.events.extend(events);
+        }
     }
 }
 
@@ -108,19 +136,7 @@ pub fn sync(
     let editing = output.platform_output.ime.is_some();
     // A fresh tap can reopen a keyboard dismissed with Android Back.
     let tapped = editing && context.get_mut().input(|i| i.pointer.any_released());
-    if editing != *was_editing || tapped {
-        let state = if tapped {
-            "tap"
-        } else if editing {
-            "on"
-        } else {
-            "off"
-        };
-        match super::android::keyboard_state(state) {
-            Ok(()) => *was_editing = editing,
-            Err(error) => bevy::log::warn!("Android keyboard: {error}"),
-        }
-    }
+    sync_ime(editing, tapped, &mut was_editing);
 }
 
 #[cfg(test)]

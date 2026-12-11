@@ -77,8 +77,7 @@ Base source verification: independent Git checkout builds with `full_build.sh
 20 Python tooling tests, native/WASM Clippy, formatting and browser directory
 integration checks. The browser test uses actual OPFS files with a picker substitute.
 A focused render verifies the blue input field and brighter focused state.
-The source commit uses contributor's GitHub no-reply identity. Bundle exports and
-checksums are under `Artifacts/packages/source/v26.0919.00/`.
+Historical bundle exports and checksums are under `Artifacts/packages/source/v26.0919.00/`.
 
 ## Current follow-through — 2026-09-19
 

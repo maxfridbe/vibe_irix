@@ -1,7 +1,9 @@
 //! Vibe IRIX: an Indigo Magic-inspired virtual desktop, based on GameBase.
 #![deny(clippy::correctness)]
 use bevy::prelude::*;
+#[allow(unused_imports)]
 use bevy_egui::{EguiContexts, EguiPlugin};
+#[allow(unused_imports)]
 use bevy_embedded_assets::{EmbeddedAssetPlugin, PluginMode};
 /// Renderer-independent native Rust Clay layout module.
 pub use clay_layout as clay;
@@ -46,74 +48,49 @@ fn main() {
 /// Shared entrypoint retained from GameBase for native, Android and WASM hosts.
 pub fn run_game() {
     #[cfg(target_os = "android")]
-    platform::android::install_panic_reporter();
-    let mut app = App::new();
-    #[allow(unused_mut)]
-    let mut plugins = DefaultPlugins.set(WindowPlugin {
-        primary_window: Some(Window {
-            title: format!("Vibe IRIX {} — Indigo Magic", branding::VERSION.trim()),
-            resolution: (1280.0_f32, 800.0_f32).into(),
-            canvas: Some("#game-canvas".into()),
-            fit_canvas_to_parent: true,
-            ..default()
-        }),
-        ..default()
-    });
-    #[cfg(target_os = "android")]
     {
-        if !platform::android::hardware_audio() {
-            plugins = plugins.disable::<bevy::audio::AudioPlugin>();
-        }
-        if platform::android::compatibility_graphics() {
-            use bevy::render::{
-                RenderPlugin,
-                settings::{Backends, RenderCreation, WgpuSettings},
-            };
-            plugins = plugins.set(RenderPlugin {
-                render_creation: RenderCreation::Automatic(WgpuSettings {
-                    backends: Some(Backends::GL),
-                    ..default()
-                }),
-                ..default()
-            });
-        }
+        platform::android::install_panic_reporter();
+        platform::gles2_runner::run();
     }
+    #[cfg(not(target_os = "android"))]
+    {
+        let mut app = App::new();
+        let plugins = DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: format!("Vibe IRIX {} — Indigo Magic", branding::VERSION.trim()),
+                resolution: (1280.0_f32, 800.0_f32).into(),
+                canvas: Some("#game-canvas".into()),
+                fit_canvas_to_parent: true,
+                ..default()
+            }),
+            ..default()
+        });
 
-    app.insert_resource(ClearColor(Color::srgb(0.3, 0.43, 0.58)))
-        .add_plugins(EmbeddedAssetPlugin {
-            mode: PluginMode::ReplaceDefault,
-        })
-        .add_plugins(plugins)
-        .add_plugins(EguiPlugin)
-        .init_resource::<DesktopResource>()
-        .init_resource::<Contacts>()
-        .add_systems(Startup, |mut commands: Commands| {
-            commands.spawn(Camera2d);
-        })
-        .add_systems(
-            PreUpdate,
-            sync_ui_scale.before(bevy_egui::EguiSet::InitContexts),
-        )
-        .add_systems(
-            PreUpdate,
-            prepare_contacts
-                .after(bevy_egui::EguiSet::ProcessInput)
-                .before(bevy_egui::EguiSet::BeginPass),
-        )
-        .add_systems(Startup, platform::audio::setup)
-        .add_systems(Update, (desktop_ui, platform::audio::sync).chain());
-    #[cfg(target_os = "android")]
-    app.add_systems(
-        PreUpdate,
-        platform::keyboard::receive
-            .after(bevy_egui::EguiSet::ProcessInput)
-            .before(prepare_contacts),
-    )
-    .add_systems(
-        PostUpdate,
-        platform::keyboard::sync.after(bevy_egui::EguiSet::ProcessOutput),
-    );
-    app.run();
+        app.insert_resource(ClearColor(Color::srgb(0.3, 0.43, 0.58)))
+            .add_plugins(EmbeddedAssetPlugin {
+                mode: PluginMode::ReplaceDefault,
+            })
+            .add_plugins(plugins)
+            .add_plugins(EguiPlugin)
+            .init_resource::<DesktopResource>()
+            .init_resource::<Contacts>()
+            .add_systems(Startup, |mut commands: Commands| {
+                commands.spawn(Camera2d);
+            })
+            .add_systems(
+                PreUpdate,
+                sync_ui_scale.before(bevy_egui::EguiSet::InitContexts),
+            )
+            .add_systems(
+                PreUpdate,
+                prepare_contacts
+                    .after(bevy_egui::EguiSet::ProcessInput)
+                    .before(bevy_egui::EguiSet::BeginPass),
+            )
+            .add_systems(Startup, platform::audio::setup)
+            .add_systems(Update, (desktop_ui, platform::audio::sync).chain());
+        app.run();
+    }
 }
 fn desktop_ui(mut contexts: EguiContexts, mut desktop: ResMut<DesktopResource>, time: Res<Time>) {
     desktop

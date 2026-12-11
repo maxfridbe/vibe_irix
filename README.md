@@ -3,6 +3,8 @@
 A living homage to SGI IRIX and the Indigo Magic desktop, built in Rust on the
 GameBase foundation. Sharp vector graphics, sculpted controls, expressive windows,
 and playful applications bring a remarkable workstation interface to modern hardware.
+The same source targets Linux, Windows, the browser (Rust/WASM), and Android.
+Android includes the GLES2 renderer and on-screen keyboard from the ARMv7 port.
 
 The project has three aims:
 
@@ -15,6 +17,11 @@ of the original proprietary applications. Historical fidelity and experimentatio
 coexist; experimental features are identified below.
 
 ![Vibe IRIX with compact status bands and desktop zoom controls](screenshots/native-desktop.png)
+
+![Android ARMv7 port running the GLES2 desktop](screenshots/android-armv7.png)
+
+These are existing runtime captures; see [capture notes](screenshots/README.md)
+for provenance and reproduction instructions.
 
 ## Features
 
@@ -55,12 +62,25 @@ experimentation—not a claim about the original IRIX scripting environment.
 ## Build and explore
 
 ```sh
-./full_build.sh --check       # Show installed/missing toolchains; no builds
-./full_build.sh               # Release builds for installed targets
-./full_build.sh linux web     # Require these targets
-./full_build.sh --all         # Require every supported target
+./full_build.sh --check       # Check the complete matrix; missing tools fail
+./full_build.sh               # Linux, Windows, browser/WASM and all four Android ABIs
+./full_build.sh android       # All Android ABIs, packaged separately
+./full_build.sh android-armv7 android-armv8  # Only the two ARM packages
+./full_build.sh linux web     # Only Linux and browser/WASM
+./full_build.sh --available   # Explicitly allow missing toolchains to be skipped
 ./Tooling/run_linux.sh debug  # Run locally on Linux
 ```
+
+Android APK filenames end in `-armv7-release.apk`, `-armv8-release.apk`,
+`-x86-release.apk`, or `-x86_64-release.apk`. These map to `armeabi-v7a`,
+`arm64-v8a`, `x86`, and `x86_64` respectively. **ARMv9 devices use the ARM64
+(`-armv8`) package**; Android has no separate ARMv9 ABI.
+See [Android's supported ABIs](https://developer.android.com/ndk/guides/abis).
+The web build is a static WASM website, served over HTTP(S).
+
+Every selected target is attempted, with results in `Artifacts/logs/full-build-*/summary.json`.
+A default build succeeds only when the entire matrix succeeds. macOS remains an
+optional target built on a Mac with `./full_build.sh macos`.
 
 `Tooling/` contains build and verification scripts. `Artifacts/` contains build
 caches, versioned packages and logs. `screenshots/` holds maintained app captures.

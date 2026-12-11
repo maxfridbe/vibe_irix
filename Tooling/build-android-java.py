@@ -19,5 +19,5 @@ if not javac:
     sys.exit('Java compiler required: install openjdk-21-jdk-headless')
 sources = sorted((root / 'android/java').rglob('*.java'))
 subprocess.run([javac, '--release', '8', '-g', '-Xlint:-options', '-classpath', str(sdk / 'platforms/android-34/android.jar'), '-d', str(classes), *map(str, sources)], check=True)
-subprocess.run([str(sdk / 'build-tools/34.0.0/d8'), '--min-api', '26', '--lib', str(sdk / 'platforms/android-34/android.jar'), '--output', str(dex), *map(str, classes.rglob('*.class'))], check=True)
+subprocess.run([str(sdk / 'build-tools/34.0.0/d8'), '--min-api', '21', '--lib', str(sdk / 'platforms/android-34/android.jar'), '--output', str(dex), *map(str, classes.rglob('*.class'))], check=True)
 print(dex / 'classes.dex')

@@ -22,7 +22,7 @@ public final class CrashReports {
     private static String header(Context context) {
         String version="unknown";
         try {version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;} catch(Exception ignored) {}
-        return "Crash-time version: "+version+"\nStage: "+phase+"\nUTC: "+java.time.Instant.now()+"\nPID: "+android.os.Process.myPid()+"\nDevice: "+Build.MANUFACTURER+" "+Build.MODEL+"\nAndroid: "+Build.VERSION.RELEASE+" / API "+Build.VERSION.SDK_INT+"\n";
+        return "Crash-time version: "+version+"\nStage: "+phase+"\nUTC: "+new java.util.Date()+"\nPID: "+android.os.Process.myPid()+"\nDevice: "+Build.MANUFACTURER+" "+Build.MODEL+"\nAndroid: "+Build.VERSION.RELEASE+" / API "+Build.VERSION.SDK_INT+"\n";
     }
     static synchronized void install(Context owner) {
         if(installed) return;
@@ -84,7 +84,7 @@ public final class CrashReports {
                     android.content.pm.PackageInfo installedPackage=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
                     byte[] state=exit.getProcessStateSummary();
                     String crashState=state==null?"unknown (this historical process supplied no version/stage)":new String(state,StandardCharsets.UTF_8);
-                    String text="Exported by installed Vibe IRIX "+installedPackage.versionName+" (not necessarily the crashed version)\nCrash-time state: "+crashState+"\nCrash UTC: "+java.time.Instant.ofEpochMilli(exit.getTimestamp())+"\nPackage last updated UTC: "+java.time.Instant.ofEpochMilli(installedPackage.lastUpdateTime)+"\nCrash predates installed package update: "+(exit.getTimestamp()<installedPackage.lastUpdateTime)+"\nFor Java exception details, also send panic-java-*.txt or panic-load-*.txt from this directory.\nDevice: "+Build.MANUFACTURER+" "+Build.MODEL+"\nAndroid: "+Build.VERSION.RELEASE+" / API "+Build.VERSION.SDK_INT+"\nABI: "+java.util.Arrays.toString(Build.SUPPORTED_ABIS)+"\n"+exit.toString()+"\n";
+                    String text="Exported by installed Vibe IRIX "+installedPackage.versionName+" (not necessarily the crashed version)\nCrash-time state: "+crashState+"\nCrash UTC: "+new java.util.Date(exit.getTimestamp())+"\nPackage last updated UTC: "+new java.util.Date(installedPackage.lastUpdateTime)+"\nCrash predates installed package update: "+(exit.getTimestamp()<installedPackage.lastUpdateTime)+"\nFor Java exception details, also send panic-java-*.txt or panic-load-*.txt from this directory.\nDevice: "+Build.MANUFACTURER+" "+Build.MODEL+"\nAndroid: "+Build.VERSION.RELEASE+" / API "+Build.VERSION.SDK_INT+"\nABI: "+java.util.Arrays.toString(Build.SUPPORTED_ABIS)+"\n"+exit.toString()+"\n";
                     export(context,base+".txt",new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
                     if(Build.VERSION.SDK_INT>=31) try(InputStream trace=exit.getTraceInputStream()) {
                         if(trace!=null) export(context,base+(exit.getReason()==ApplicationExitInfo.REASON_CRASH_NATIVE?".pb":"-trace.txt"),trace);

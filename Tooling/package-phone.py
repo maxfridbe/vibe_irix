@@ -12,9 +12,11 @@ import re
 from version import formats, parse
 from package_notices import package as package_notices
 from apk_checks import check_resource_table, check_static_cpp_symbols, check_js_value_representation
+from android_targets import ANDROID_TARGETS, check_apk_abi
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--release", action="store_true", help="Package the optimized release build")
+parser.add_argument('--arch', choices=ANDROID_TARGETS, required=True)
 args = parser.parse_args()
 profile = "release" if args.release else "debug"
 root = Path(__file__).resolve().parents[1]
@@ -27,7 +29,9 @@ assert tomllib.loads((root / 'Cargo.toml').read_text())['package']['version'] ==
 aapt = str(build_tools / 'aapt')
 badging = subprocess.check_output([aapt, 'dump', 'badging', str(source)], text=True)
 assert re.search(r"versionName='([^']+)'", badging)[1] == cargo_version, "APK is stale: rebuild before packaging"
-destination = root / f'Artifacts/packages/android/{version}/vibe-irix-{version}-arm64-{profile}.apk'
+with zipfile.ZipFile(source) as apk:
+    so_name = check_apk_abi(apk.namelist(), args.arch)
+destination = root / f'Artifacts/packages/android/{version}/vibe-irix-{version}-{args.arch}-{profile}.apk'
 destination.parent.mkdir(parents=True, exist_ok=True)
 subprocess.run(['python3', str(root / 'Tooling/build-android-java.py')], check=True)
 if args.release:
@@ -73,7 +77,8 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
         replacement = {name: bundle.read(name) for name in bundle.namelist()}
     library = work / 'libvibe_irix.so'
     with zipfile.ZipFile(source) as apk:
-        library.write_bytes(apk.read('lib/arm64-v8a/libvibe_irix.so'))
+        check_apk_abi(apk.namelist(), args.arch)
+        library.write_bytes(apk.read(so_name))
         check_js_value_representation(library.read_bytes())
         subprocess.run([str(ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'), '--strip-unneeded', str(library)], check=True)
         symbols = subprocess.check_output([str(ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf'), '--dyn-syms', '--wide', str(library)], text=True)
@@ -84,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
             for entry in apk.infolist():
                 if entry.filename == 'classes.dex' or entry.filename.startswith(('META-INF/', 'res/')) or entry.filename in replacement:
                     continue
-                data = library.read_bytes() if entry.filename == 'lib/arm64-v8a/libvibe_irix.so' else apk.read(entry)
+                data = library.read_bytes() if entry.filename == so_name else apk.read(entry)
                 packed.writestr(entry.filename, data)
             packed.write(root / 'Artifacts/build/cargo/android-java/dex/classes.dex', 'classes.dex')
             for name, data in replacement.items():
@@ -96,6 +101,8 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
     subprocess.run([str(build_tools / 'apksigner'), 'sign', '--ks', str(Path.home() / '.android/debug.keystore'), '--ks-key-alias', 'androiddebugkey', '--ks-pass', 'pass:android', '--key-pass', 'pass:android', '--out', str(destination), str(work / 'aligned.apk')], check=True)
 subprocess.run([str(build_tools / 'apksigner'), 'verify', '--verbose', str(destination)], check=True)
 check_resource_table(destination)
+with zipfile.ZipFile(destination) as apk:
+    check_apk_abi(apk.namelist(), args.arch)
 print('Resource table: uncompressed and four-byte aligned')
 final_badging = subprocess.check_output([aapt, 'dump', 'badging', str(destination)], text=True)
 assert f"versionName='{version}'" in final_badging and f"versionCode='{version_code}'" in final_badging

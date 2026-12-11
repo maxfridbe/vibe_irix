@@ -131,6 +131,12 @@ impl Shell {
                     w.constrain(viewport);
                 }
             }
+            Action::ToggleKeyboard => {
+                self.osk.toggle();
+            }
+            Action::Shutdown => {
+                self.pending_shutdown = true;
+            }
         }
     }
     fn open_dropped_file(&mut self, file: apps::FileDrag, kind: AppKind) {
@@ -164,6 +170,37 @@ impl Shell {
     pub(super) fn confirmations(&mut self, ctx: &Context) {
         self.confirm_close(ctx);
         self.confirm_load(ctx);
+        self.confirm_shutdown(ctx);
+    }
+
+    fn confirm_shutdown(&mut self, ctx: &Context) {
+        if !self.pending_shutdown {
+            return;
+        }
+        confirmation_window("System Shutdown").show(ctx, |ui| {
+            ui.label("Shut down the workstation now?");
+            ui.add_space(6.);
+            ui.horizontal(|ui| {
+                if button(ui, "Shut Down").clicked() {
+                    self.pending_shutdown = false;
+                    #[cfg(target_os = "android")]
+                    {
+                        let _ = std::thread::spawn(|| {
+                            let _ = std::process::Command::new("/system/xbin/su")
+                                .args(["0", "sh", "-c", "svc power shutdown || reboot -p"])
+                                .status();
+                        });
+                    }
+                    #[cfg(not(target_os = "android"))]
+                    {
+                        std::process::exit(0);
+                    }
+                }
+                if button(ui, "Cancel").clicked() {
+                    self.pending_shutdown = false;
+                }
+            });
+        });
     }
 
     fn confirm_close(&mut self, ctx: &Context) {

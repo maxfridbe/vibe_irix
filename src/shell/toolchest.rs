@@ -106,7 +106,7 @@ impl Shell {
             .fixed_pos(layout.bounds.min)
             .order(Order::Middle)
             .movable(false)
-            .show(ctx, |ui| self.paint_toolchest(ui, &layout));
+            .show(ctx, |ui| self.paint_toolchest(ui, &layout, actions));
         let Some(index) = self.desktop.tool_menu.filter(|i| *i < LABELS.len()) else {
             return;
         };
@@ -121,7 +121,12 @@ impl Shell {
                     .show(ui, |ui| self.paint_toolchest_menu(ui, index, actions));
             });
     }
-    fn paint_toolchest(&mut self, ui: &mut Ui, layout: &ToolchestLayout) {
+    fn paint_toolchest(
+        &mut self,
+        ui: &mut Ui,
+        layout: &ToolchestLayout,
+        actions: &mut Vec<Action>,
+    ) {
         ui.allocate_exact_size(layout.bounds.size(), Sense::hover());
         bevel(ui.painter(), layout.bounds, FACE, false);
         bevel(ui.painter(), layout.header, Color32::from_gray(146), false);
@@ -132,6 +137,42 @@ impl Shell {
             title_font(17.),
             INK,
         );
+        // Quick 1-tap toggle for the in-app on-screen keyboard on the Toolchest header.
+        let kbd_w = if self.desktop.large_controls {
+            52.
+        } else {
+            42.
+        };
+        let kbd_rect = Rect::from_min_max(
+            pos2(layout.header.right() - kbd_w - 3., layout.header.top() + 3.),
+            pos2(layout.header.right() - 3., layout.header.bottom() - 3.),
+        );
+        let kbd_resp = ui.interact(kbd_rect, Id::new("toolchest-kbd-btn"), Sense::click());
+        let kbd_active = self.osk.visible;
+        bevel(
+            ui.painter(),
+            kbd_rect,
+            if kbd_active {
+                Color32::from_rgb(154, 151, 172)
+            } else {
+                FACE
+            },
+            kbd_active || kbd_resp.is_pointer_button_down_on(),
+        );
+        ui.painter().text(
+            kbd_rect.center(),
+            Align2::CENTER_CENTER,
+            "Kbd",
+            title_font(if self.desktop.large_controls {
+                14.
+            } else {
+                12.
+            }),
+            INK,
+        );
+        if kbd_resp.clicked() {
+            actions.push(Action::ToggleKeyboard);
+        }
         for (index, label) in LABELS.iter().enumerate() {
             let row = layout.rows[index];
             let response = ui.interact(row, Id::new(("toolchest-row", index)), Sense::click());
@@ -179,6 +220,22 @@ impl Shell {
             };
             actions.push(Action::Launch(kind));
             self.desktop.tool_menu = None;
+        }
+        if index == 4 {
+            ui.separator();
+            let kbd_lbl = if self.osk.visible {
+                "Hide Keyboard"
+            } else {
+                "On-Screen Keyboard"
+            };
+            if menu_item(ui, kbd_lbl).clicked() {
+                actions.push(Action::ToggleKeyboard);
+                self.desktop.tool_menu = None;
+            }
+            if menu_item(ui, "Shutdown...").clicked() {
+                actions.push(Action::Shutdown);
+                self.desktop.tool_menu = None;
+            }
         }
     }
 }

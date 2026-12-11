@@ -23,15 +23,20 @@ RULES = {
 }
 SKIP = {'Artifacts','.git','.agents','.codex','__pycache__'}
 PRIVATE_SUFFIXES = {'.keystore','.jks','.p12','.pfx'}
+PUBLIC_IDENTITY = b'Vibe IRIX contributors <contributors@example.invalid>'
 
-def inspect(data, where):
+def inspect(data, where, private_terms=()):
     hits=[]
     for name, pattern in RULES.items():
         for match in re.finditer(pattern,data):
             hits.append({'location':where,'rule':name,'line':data[:match.start()].count(b'\n')+1})
+    for term in private_terms:
+        term = term.encode() if isinstance(term, str) else term
+        for match in re.finditer(rb'(?<![A-Za-z0-9_])'+re.escape(term)+rb'(?![A-Za-z0-9_])', data, re.I):
+            hits.append({'location':where,'rule':'personal-identifier','line':data[:match.start()].count(b'\n')+1})
     return hits
 
-def audit(root=ROOT):
+def audit(root=ROOT, private_terms=()):
     hits=[]; count=0; private=[]
     paths=[]
     for directory, dirs, files in os.walk(root):
@@ -43,7 +48,8 @@ def audit(root=ROOT):
         if path.suffix.lower() in PRIVATE_SUFFIXES or path.name in ('.env','id_rsa','id_ed25519','local.properties'):
             private.append(relative)
         count+=1
-        hits.extend(inspect(path.read_bytes(),relative))
+        hits.extend(inspect(path.read_bytes(),relative,private_terms))
+        hits.extend(inspect(relative.encode(),relative,private_terms))
     history={'available':False,'blobs_scanned':0,'commits':0,'reason':'No readable Git metadata in this workspace'}
     probe=subprocess.run(['git','-C',str(root),'rev-parse','--git-dir'],capture_output=True,text=True)
     if probe.returncode==0:
@@ -66,19 +72,26 @@ def audit(root=ROOT):
             if len(header)!=3: continue
             size=int(header[2]);data=process.stdout.read(size);process.stdout.read(1)
             if header[1] in (b'blob',b'commit',b'tag'):
-                hits.extend(inspect(data,'git:'+oid.decode()))
+                hits.extend(inspect(data,'git:'+oid.decode(),private_terms))
+            if header[1] in (b'commit', b'tag'):
+                metadata = data.split(b'\n\n', 1)[0]
+                for match in re.finditer(rb'^(?:author|committer|tagger) (.+ <[^>]*>) ', metadata, re.M):
+                    if match[1] != PUBLIC_IDENTITY:
+                        hits.append({'location':'git:'+oid.decode(),'rule':'git-personal-identity','line':metadata[:match.start()].count(b'\n')+1})
             if header[1]==b'blob':history['blobs_scanned']+=1
         process.stdin.close();process.stdout.close();process.wait()
         config=subprocess.check_output(['git','-C',str(root),'config','--local','--list'])
-        hits.extend(inspect(config,'git-local-config'))
+        hits.extend(inspect(config,'git-local-config',private_terms))
     return {'working_files_scanned':count,'findings':hits,'private_files':private,'history':history,
             'limitations':['Pattern scan only; custom credentials may not match.','Generated Artifacts are excluded from publication and source scanning.','Ignoring a file does not remove it from existing commits.']}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',default='Artifacts/logs/publication-audit.json')
+    parser.add_argument('--identity-file',type=Path,help='Private JSON array of identifiers to reject; keep outside tracked source')
     args=parser.parse_args()
-    report=audit()
+    terms=json.loads(args.identity_file.read_text()) if args.identity_file else ()
+    report=audit(private_terms=terms)
     path=ROOT/args.output;path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(report,indent=2)+'\n')
     print(f"Scanned {report['working_files_scanned']} working files; {len(report['findings'])} pattern findings; {len(report['private_files'])} private-file candidates.")

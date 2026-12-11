@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local ARM64 APK (pass --release for an optimized build), using GameBase's cargo-apk / NativeActivity path.
+# Single-ABI APK (ARM64 by default); build_android.sh builds all four ABIs.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
@@ -10,13 +10,25 @@ export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-Wl,-z,max-page-size=1638
 export CARGO_APK_RELEASE_KEYSTORE="$HOME/.android/debug.keystore"
 export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 build_flags=()
-case "${1:-}" in
-    "") ;;
-    --release) build_flags+=(--release) ;;
-    *) echo "Usage: $0 [--release]" >&2; exit 2 ;;
-esac
-cargo metadata --locked --format-version 1 > /dev/null
+arch=armv8
+while (( $# )); do
+    case "$1" in
+        --release) build_flags=(--release); shift ;;
+        --arch) arch="${2:?--arch requires a value}"; shift 2 ;;
+        *) echo "Usage: $0 [--release] [--arch armv7|armv8|x86|x86_64]" >&2; exit 2 ;;
+    esac
+done
+triple="$(python3 - "$arch" <<'PY'
+import sys
+sys.path.insert(0, 'Tooling')
+from android_targets import ANDROID_TARGETS
+if sys.argv[1] not in ANDROID_TARGETS:
+    sys.exit('Unknown Android architecture: ' + sys.argv[1])
+print(ANDROID_TARGETS[sys.argv[1]][1])
+PY
+)"
+cargo metadata --locked --no-deps --format-version 1 > /dev/null
 lock_before="$(sha256sum Cargo.lock)"
-cargo apk build "${build_flags[@]}" --lib --target aarch64-linux-android
+cargo apk build "${build_flags[@]}" --lib --target "$triple"
 [[ "$(sha256sum Cargo.lock)" == "$lock_before" ]] || { echo "cargo-apk changed Cargo.lock; review dependency changes before packaging." >&2; exit 1; }
-python3 Tooling/package-phone.py "${build_flags[@]}"
+python3 Tooling/package-phone.py --arch "$arch" "${build_flags[@]}"

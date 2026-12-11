@@ -20,6 +20,8 @@ pub enum Action {
     SwitchDesk(usize),
     Tile,
     Cascade,
+    ToggleKeyboard,
+    Shutdown,
 }
 /// A virtual-file reference, never a host path or executable command.
 #[derive(Clone)]
