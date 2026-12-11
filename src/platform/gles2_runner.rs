@@ -56,8 +56,8 @@ pub fn run() {
     ::log::set_max_level(::log::LevelFilter::Debug);
     alog!("Starting Vibe IRIX GLES2 native runner");
 
-    let app: AndroidApp = match bevy::window::ANDROID_APP.get() {
-        Some(a) => a.clone(),
+    let app: AndroidApp = match super::android::activity() {
+        Some(a) => a,
         None => {
             alog!("AndroidApp handle is missing");
             return;
@@ -165,6 +165,7 @@ pub fn run() {
             Some(repaint_delay.clamp(Duration::from_millis(16), Duration::from_millis(250)))
         };
 
+        let mut destroyed = false;
         app.poll_events(timeout, |poll_event| match poll_event {
             PollEvent::Main(main_event) => match main_event {
                 MainEvent::InitWindow { .. } | MainEvent::Resume { .. } => {
@@ -262,6 +263,7 @@ pub fn run() {
                 MainEvent::RedrawNeeded { .. } => {
                     redraw_needed = true;
                 }
+                MainEvent::Destroy => destroyed = true,
                 MainEvent::InputAvailable => {
                     redraw_needed = true;
                 }
@@ -269,6 +271,16 @@ pub fn run() {
             },
             _ => {}
         });
+
+        if destroyed {
+            let _ = egl.make_current(display, None, None, None);
+            if let Some(s) = surface.take() {
+                let _ = egl.destroy_surface(display, s);
+            }
+            let _ = egl.destroy_context(display, egl_context);
+            let _ = egl.terminate(display);
+            return;
+        }
 
         // Drain Android input events
         if let Ok(mut input_iter) = app.input_events_iter() {

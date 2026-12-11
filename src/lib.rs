@@ -41,6 +41,18 @@ pub mod window_manager;
 struct DesktopResource(shell::Shell);
 #[derive(Resource, Default)]
 struct Contacts(input::ContactInput);
+// NativeActivity may be recreated in the same process after rotation.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+fn android_main(app: android_activity::AndroidApp) {
+    platform::android::set_activity(Some(app));
+    static REPORTER: std::sync::Once = std::sync::Once::new();
+    REPORTER.call_once(platform::android::install_panic_reporter);
+    run_game();
+    platform::android::set_activity(None);
+}
+
+#[cfg(not(target_os = "android"))]
 #[bevy_main]
 fn main() {
     run_game();
@@ -49,7 +61,6 @@ fn main() {
 pub fn run_game() {
     #[cfg(target_os = "android")]
     {
-        platform::android::install_panic_reporter();
         platform::gles2_runner::run();
     }
     #[cfg(not(target_os = "android"))]

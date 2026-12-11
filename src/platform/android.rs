@@ -1,13 +1,24 @@
 //! Android's scoped-folder and clipboard bridge; no broad filesystem permission.
+use android_activity::AndroidApp;
 use jni::{
     JavaVM,
     objects::{JObject, JString, JValue},
 };
 use serde_json::{Value, json};
+use std::sync::Mutex;
+
+static ACTIVITY: Mutex<Option<AndroidApp>> = Mutex::new(None);
+
+pub(super) fn activity() -> Option<AndroidApp> {
+    ACTIVITY.lock().ok()?.clone()
+}
+
+pub(crate) fn set_activity(app: Option<AndroidApp>) {
+    *ACTIVITY.lock().expect("activity lock poisoned") = app;
+}
+
 fn call(method: &str, signature: &str, argument: Option<&str>) -> Result<Value, String> {
-    let app = bevy::window::ANDROID_APP
-        .get()
-        .ok_or("Android activity is unavailable")?;
+    let app = activity().ok_or("Android activity is unavailable")?;
     // SAFETY: android-activity owns the process VM and a global Activity reference.
     // The app handle remains alive throughout this attached-thread JNI call.
     let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }.map_err(|e| e.to_string())?;
@@ -84,9 +95,7 @@ pub fn clipboard() -> Result<String, String> {
 }
 
 pub fn install_panic_reporter() {
-    let directory = bevy::window::ANDROID_APP
-        .get()
-        .and_then(|app| app.internal_data_path());
+    let directory = activity().and_then(|app| app.internal_data_path());
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         if let Some(directory) = &directory {

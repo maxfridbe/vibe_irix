@@ -9,6 +9,10 @@ cargo build --locked "${flags[@]}" --target x86_64-pc-windows-gnu --bin vibe_iri
 out="$IRIX_PACKAGES/windows/$IRIX_VERSION/$profile"
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/$profile/vibe_irix.exe" "$out/"
+if [[ "$profile" == release ]]; then
+    # MinGW generates COFF symbol names containing absolute build paths.
+    x86_64-w64-mingw32-strip --strip-all "$out/vibe_irix.exe"
+fi
 cp version.txt LICENSE docs/PLATFORMS.md "$out/"
 python3 Tooling/package_notices.py "$out"
 # Preserve non-system MinGW runtime libraries when the toolchain links them dynamically.

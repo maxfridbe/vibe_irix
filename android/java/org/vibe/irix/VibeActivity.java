@@ -61,21 +61,10 @@ public final class VibeActivity extends NativeActivity {
         }
     }
     private void setLauncherOverlayVisible(boolean visible) {
-        final String val = visible ? "true" : "false";
-        new Thread(() -> {
-            try {
-                new ProcessBuilder(
-                    "/system/xbin/su", "0", "am", "broadcast",
-                    "-a", "com.vibecoding.frame159klauncher.SET_OVERLAY_VISIBLE",
-                    "--ez", "visible", val
-                ).start();
-            } catch (Exception ignored) {
-                Intent intent = new Intent("com.vibecoding.frame159klauncher.SET_OVERLAY_VISIBLE");
-                intent.setPackage("com.vibecoding.frame159klauncher");
-                intent.putExtra("visible", visible);
-                sendBroadcast(intent);
-            }
-        }, "overlay-toggle").start();
+        Intent intent = new Intent("com.vibecoding.frame159klauncher.SET_OVERLAY_VISIBLE");
+        intent.setPackage("com.vibecoding.frame159klauncher");
+        intent.putExtra("visible", visible);
+        sendBroadcast(intent);
     }
     public String openRecovery() {
         runOnUiThread(()->startActivity(new Intent(this,LauncherActivity.class)));

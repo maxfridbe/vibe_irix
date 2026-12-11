@@ -3,6 +3,7 @@
 These are captures of the implemented UI, not design mockups.
 
 - `web-desktop.png` shows the integrated WASM package in Chromium with WebGL2 via Mesa.
+- `android-x86_64.png` shows the integrated x86_64 release on an Android emulator after tapping **Kbd**.
 - `android-armv7.png`: existing capture supplied with the ARMv7 port, showing
   its GLES2 desktop. It predates the multi-ABI build integration and is not
   evidence that the integrated ARM64/x86 packages have been run.

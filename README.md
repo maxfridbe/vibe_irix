@@ -18,15 +18,14 @@ coexist; experimental features are identified below.
 
 ![Linux desktop with Directory View, Winterm, and Icon Catalog](screenshots/native-desktop.png)
 
-![Android ARMv7 port running the GLES2 desktop](screenshots/android-armv7.png)
+![Android x86_64 emulator running the integrated GLES2 desktop](screenshots/android-x86_64.png)
 
 On Linux and in the browser, click **Kbd** in the Toolchest to open the
 on-screen keyboard. On Android, tap the same control.
 
 ![On-screen keyboard on the Linux desktop](screenshots/keyboard.png)
 
-The Linux captures and [WASM desktop](screenshots/web-desktop.png) show the integrated build. The Android capture comes from
-the original ARMv7 port. See [capture notes](screenshots/README.md).
+See the [WASM desktop](screenshots/web-desktop.png), [original ARMv7 port](screenshots/android-armv7.png) and [capture notes](screenshots/README.md).
 
 ## Features
 
@@ -92,8 +91,11 @@ caches, versioned packages and logs. `screenshots/` holds maintained app capture
 
 See [building](docs/BUILDING.md), [platform mounts](docs/PLATFORMS.md),
 [TypeScript API](docs/LLM-SCRIPTING.md), [requirements](requirements.md), and the
-[publication guide](docs/PUBLICATION.md). Linux and web have runtime smoke checks; Android has
-package checks. Physical Android, Windows and macOS validation remains separate.
+[publication guide](docs/PUBLICATION.md). Linux, Chromium and the Android x86_64 emulator rendered the desktop.
+Use the native x86_64 APK on x86_64 emulators. In our Android 14 emulator,
+running the ARM64 APK through binary translation failed during JNI startup.
+Physical ARM devices, 32-bit x86 and Windows still need runtime testing.
+The APKs use a development signing key, including optimized builds.
 
 The application needs no Node/npm runtime. npm is used only to install optional
 Playwright browser-testing tools; the web app is Rust/WASM with a small browser API adapter.
