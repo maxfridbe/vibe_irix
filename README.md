@@ -1,24 +1,28 @@
 # Vibe IRIX
 
+**LINUX · WINDOWS · ANDROID · WEB**
+
+*A love letter to the IRIX interface.*
+
 [![Try it live](https://img.shields.io/badge/%E2%96%B6%20%20Try%20it%20live-394F88?style=for-the-badge)](https://maxfridbe.github.io/vibe_irix/)
 
-Open the desktop in a WebGL 2 browser. The first visit downloads the WASM application.
+## File System Navigator
 
-A living homage to SGI IRIX and the Indigo Magic desktop, built in Rust on the
-GameBase foundation. Sharp vector graphics, sculpted controls, expressive windows,
-and playful applications bring a remarkable workstation interface to modern hardware.
-The same source targets Linux, Windows, the browser (Rust/WASM), and Android.
-Android includes the GLES2 renderer and on-screen keyboard from the ARMv7 port.
+Open **Toolchest → Desktop → File System Navigator** to explore your files
+as a three-dimensional landscape. Fly from one directory to the next and
+watch the view settle over the folder you selected.
 
-The project has three aims:
+![File System Navigator showing the 3D directory landscape](screenshots/fsn-plane.png)
 
-1. **An homage** to a late, great operating-system UI.
-2. **A playground** for new interface and design concepts in the spirit of SGI's inventive UX.
-3. **A historical reenactment** of the look, feel and everyday interactions of IRIX.
+## The Indigo Magic desktop
 
-This is an independent recreation, not an IRIX kernel, binary emulator or collection
-of the original proprietary applications. Historical fidelity and experimentation
-coexist; experimental features are identified below.
+Vibe IRIX recreates SGI’s workstation desktop in Rust, from the sculpted
+window borders to the Toolchest menus. It runs on Linux, Windows and Android,
+or in a WebGL 2 browser using WebAssembly. The first browser visit downloads
+the application.
+
+This independent recreation combines familiar IRIX interactions with experiments
+in touch input, desktop zoom and scripting. It does not run IRIX binaries.
 
 ![Linux desktop with Directory View, Winterm, and Icon Catalog](screenshots/native-desktop.png)
 
@@ -36,8 +40,7 @@ See the [WASM desktop](screenshots/web-desktop.png), [original ARMv7 port](scree
 - **Indigo Magic desktop:** Toolchest, multiple desks, window stacking, shading,
   resize handles, outline dragging, vector icons, global zoom, and touch/pen interactions.
   Desktop preferences persist in `.Xdefaults` (`Xdefaults` on Android); slow mode controls 3D camera animation.
-- **Directory View and FSN:** browse a read-only virtual IRIX tree and mounted host
-  folders, or navigate an animated three-dimensional plane of files.
+- **Directory View:** browse the read-only virtual IRIX tree and mounted host folders.
 - **Jot and winterm:** syntax-highlighted editing and a working virtual command console.
 - **Markdown Navigator:** fetch pages and render their text, links, tables and images
   as responsive Markdown. A separate [CSS-to-tables module](crates/retro-page/README.md)
@@ -50,7 +53,6 @@ See the [WASM desktop](screenshots/web-desktop.png), [original ARMv7 port](scree
 - **Embedded demos:** interactive controls, canvas graphics, animation, modules,
   asynchronous resources, and a SQLite WASM example.
 
-![FSN's animated file landscape](screenshots/fsn-plane.png)
 ![Markdown Navigator with images](screenshots/markdown-navigator-images.png)
 ![Navigator converting CSS layout into tables](screenshots/navigator-css-tables-wide.png)
 
