@@ -2,13 +2,14 @@
 
 These are captures of the implemented UI, not design mockups.
 
+- `web-desktop.png` shows the integrated WASM package in Chromium with WebGL2 via Mesa.
 - `android-armv7.png`: existing capture supplied with the ARMv7 port, showing
   its GLES2 desktop. It predates the multi-ABI build integration and is not
   evidence that the integrated ARM64/x86 packages have been run.
 
 - `horizontal-toolchest.png`, `horizontal-touch-controls.png`: horizontal layout with classic and large controls.
 - `native-horizontal-toolchest.png`, `native-horizontal-menu.png`: orientation changed through native Settings input, followed by opening the horizontal Desktop menu.
-- `native-desktop.png`: actual Bevy application under Xvfb, rendered by Mesa llvmpipe.
+- `native-desktop.png` and `keyboard.png` show the integrated Linux release under Xvfb with software OpenGL. Click **Kbd** on the Toolchest to reproduce the second view.
 - `native-wheel-zoom.png`, `native-wheel-restored.png`: Ctrl+wheel up/down over the icon thumbwheel scales the shell and then restores its layout.
 - `native-scaled.png`: same native app after keyboard zoom from 100% to 110%.
 - `native-settings.png`: Desktop Settings opened through native mouse input at 110% scale.

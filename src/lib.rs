@@ -107,10 +107,11 @@ fn sync_ui_scale(desktop: Res<DesktopResource>, mut settings: Query<&mut bevy_eg
 
 fn prepare_contacts(
     mut contacts: ResMut<Contacts>,
-    desktop: Res<DesktopResource>,
+    mut desktop: ResMut<DesktopResource>,
     mut contexts: Query<(&mut bevy_egui::EguiInput, &mut bevy_egui::EguiContext)>,
 ) {
     for (mut raw, mut ctx) in &mut contexts {
+        raw.0.events.extend(desktop.0.take_osk_events());
         contacts
             .0
             .prepare(&mut raw.0, ctx.get_mut(), desktop.0.desktop.large_controls);

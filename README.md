@@ -16,12 +16,17 @@ This is an independent recreation, not an IRIX kernel, binary emulator or collec
 of the original proprietary applications. Historical fidelity and experimentation
 coexist; experimental features are identified below.
 
-![Vibe IRIX with compact status bands and desktop zoom controls](screenshots/native-desktop.png)
+![Linux desktop with Directory View, Winterm, and Icon Catalog](screenshots/native-desktop.png)
 
 ![Android ARMv7 port running the GLES2 desktop](screenshots/android-armv7.png)
 
-These are existing runtime captures; see [capture notes](screenshots/README.md)
-for provenance and reproduction instructions.
+On Linux and in the browser, click **Kbd** in the Toolchest to open the
+on-screen keyboard. On Android, tap the same control.
+
+![On-screen keyboard on the Linux desktop](screenshots/keyboard.png)
+
+The Linux captures and [WASM desktop](screenshots/web-desktop.png) show the integrated build. The Android capture comes from
+the original ARMv7 port. See [capture notes](screenshots/README.md).
 
 ## Features
 
@@ -87,14 +92,14 @@ caches, versioned packages and logs. `screenshots/` holds maintained app capture
 
 See [building](docs/BUILDING.md), [platform mounts](docs/PLATFORMS.md),
 [TypeScript API](docs/LLM-SCRIPTING.md), [requirements](requirements.md), and the
-[cleanup TODO](docs/TODO.md). Linux and web have runtime smoke checks; Android has
+[publication guide](docs/PUBLICATION.md). Linux and web have runtime smoke checks; Android has
 package checks. Physical Android, Windows and macOS validation remains separate.
 
 The application needs no Node/npm runtime. npm is used only to install optional
 Playwright browser-testing tools; the web app is Rust/WASM with a small browser API adapter.
 
 
-The experimental branch adds [glteapot](demos/GLTeapot.ts), a public-API TypeScript
+The desktop includes [glteapot](demos/GLTeapot.ts), a public-API TypeScript
 example using the early-OpenGL-style canvas subset and executable-scoped
 `.Xdefaults` settings. The original GLTeapot icon is credited to Haiku; geometry
 comes from freeglut. Both attributions and upstream licenses are under `vendor/`.
