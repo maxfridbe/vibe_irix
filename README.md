@@ -1,5 +1,9 @@
 # Vibe IRIX
 
+[![Try it live](https://img.shields.io/badge/%E2%96%B6%20%20Try%20it%20live-394F88?style=for-the-badge)](https://maxfridbe.github.io/vibe_irix/)
+
+Open the desktop in a WebGL 2 browser. The first visit downloads the WASM application.
+
 A living homage to SGI IRIX and the Indigo Magic desktop, built in Rust on the
 GameBase foundation. Sharp vector graphics, sculpted controls, expressive windows,
 and playful applications bring a remarkable workstation interface to modern hardware.

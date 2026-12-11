@@ -85,3 +85,29 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Prepare browser site
+        if: matrix.target == 'web' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: cp -r "Artifacts/packages/web/$(cat version.txt)/wasm-release" site
+      - name: Stage browser site
+        if: matrix.target == 'web' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish browser desktop
+        id: deploy
+        uses: actions/deploy-pages@v4
