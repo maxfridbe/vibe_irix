@@ -4,10 +4,11 @@ const {chromium} = require('playwright-core');
 const assert = require('node:assert/strict');
 process.chdir(require('node:path').resolve(__dirname, '..'));
 (async () => {
- const browser = await chromium.launch({executablePath:process.env.CHROMIUM, headless:true,
+ // Use an isolated on-disk profile. Chromium private contexts can crash reading OPFS handles from IndexedDB.
+ const browser = await chromium.launchPersistentContext('',{viewport:{width:1280,height:800},executablePath:process.env.CHROMIUM, headless:true,
   args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try {
-  const page = await browser.newPage({viewport:{width:1280,height:800}});
+  const page = await browser.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
   await page.goto(process.env.WEB_URL || 'http://127.0.0.1:8091');
