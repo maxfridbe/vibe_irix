@@ -5,6 +5,7 @@
 *A love letter to the IRIX interface.*
 
 [![Try it live](https://img.shields.io/badge/%E2%96%B6%20%20Try%20it%20live-394F88?style=for-the-badge)](https://maxfridbe.github.io/vibe_irix/)
+[![Download latest release](https://img.shields.io/badge/Download-latest%20release-346452?style=for-the-badge)](https://github.com/maxfridbe/vibe_irix/releases/latest)
 
 ## File System Navigator
 

@@ -111,3 +111,27 @@ jobs:
       - name: Publish browser desktop
         id: deploy
         uses: actions/deploy-pages@v4
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vibe-irix-*
+          path: downloads
+      - name: Verify all seven packages and combine checksums
+        run: bash Tooling/collect-release.sh "$GITHUB_REF_NAME" downloads release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --title "Vibe IRIX $GITHUB_REF_NAME" \
+            --notes-file docs/RELEASE.md

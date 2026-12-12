@@ -131,3 +131,19 @@ Artifacts expire after 14 days. The jobs use lighter release optimization and
 disable LTO to fit hosted runners. Each Android job uses a disposable development
 key. Updates signed by a different key require uninstalling the previous build,
 which removes its local data.
+
+### Publish a release
+
+Update `version.txt` to a new `vYY.MMDD.##` version and review
+`docs/RELEASE.md`. Commit and push those changes to main. From that commit, run
+
+```sh
+version=$(cat version.txt)
+git tag "$version"
+git push origin "refs/tags/$version"
+```
+
+After all seven jobs succeed, the tag workflow checks the tag against
+`version.txt`, verifies each package and publishes the downloads with one
+combined SHA256SUMS file on [GitHub Releases](https://github.com/maxfridbe/vibe_irix/releases).
+Ordinary main builds update Pages and provide temporary Actions artifacts.
