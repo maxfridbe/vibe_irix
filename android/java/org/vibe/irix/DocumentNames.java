@@ -20,8 +20,9 @@ final class DocumentNames {
     static String create(Provider provider,String mime,String name) throws Exception {
         Exception failure=null;
         for(String type:new String[]{mime,"application/octet-stream"}) {
-            String file=provider.create(type,name);
+            String file=null;
             try {
+                file=provider.create(type,name);
                 if(file==null)throw new IOException("Document provider returned no file");
                 if(!name.equals(provider.name(file))) {
                     String renamed=provider.rename(file,name);

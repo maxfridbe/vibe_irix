@@ -15,6 +15,7 @@
         #directory-panel[hidden], #directory-error[hidden] { display:none; }
         #directory-panel section { max-width:430px; margin:20px; padding:18px; background:#c0c0c0; color:#141418; border:3px ridge #eee; font:16px Arial,sans-serif; }
         #directory-panel button, #directory-error button { min-height:44px; margin:4px; }
+        #directory-status { position:fixed; bottom:0; left:0; right:0; z-index:9; background:#173b39; color:white; padding:12px; font:16px sans-serif; overflow-wrap:anywhere; pointer-events:none; }
         #directory-error { position:fixed; bottom:0; left:0; right:0; z-index:11; background:#ffe5b0; padding:8px; font:14px sans-serif; }
     </style>
 </head>
@@ -25,6 +26,7 @@
       <section><strong id="directory-title">Your Vibe IRIX folder</strong><p id="directory-message"></p>
       <button id="directory-connect">Choose folder…</button><button id="directory-fallback">Use browser-only storage</button></section>
     </div>
+    <div id="directory-status" hidden role="status"></div>
     <div id="directory-error" hidden role="alert"><span id="directory-error-text"></span><button id="directory-retry">Retry saves</button></div>
     <script type="module">
         import init from './{{GAME_NAME}}.js';

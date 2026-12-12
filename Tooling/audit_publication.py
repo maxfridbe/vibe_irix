@@ -51,8 +51,9 @@ def audit(root=ROOT, private_terms=()):
         hits.extend(inspect(path.read_bytes(),relative,private_terms))
         hits.extend(inspect(relative.encode(),relative,private_terms))
     history={'available':False,'blobs_scanned':0,'commits':0,'reason':'No readable Git metadata in this workspace'}
-    probe=subprocess.run(['git','-C',str(root),'rev-parse','--git-dir'],capture_output=True,text=True)
-    if probe.returncode==0:
+    probe=subprocess.run(['git','-C',str(root),'rev-parse','--show-toplevel'],capture_output=True,text=True)
+    # Git walks up from an unversioned export to the enclosing checkout.
+    if probe.returncode==0 and Path(probe.stdout.rstrip('\n')).resolve()==root.resolve():
         commits=subprocess.run(['git','-C',str(root),'rev-list','--all','--count'],capture_output=True,text=True)
         history.update(available=True,commits=int(commits.stdout or 0),reason='')
         objects=subprocess.check_output(['git','-C',str(root),'rev-list','--objects','--all','--reflog'])

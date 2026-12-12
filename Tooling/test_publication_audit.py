@@ -21,6 +21,13 @@ class PublicationAuditTests(unittest.TestCase):
             root=Path(folder);(root/'.git').mkdir()
             report=audit(root)
             self.assertFalse(report['history']['available'])
+    def test_export_inside_another_checkout_has_no_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run(['git','init','-q',folder],check=True)
+            export=Path(folder)/'export'
+            export.mkdir()
+            self.assertFalse(audit(export)['history']['available'])
+
     def test_deleted_historical_secret_and_signing_file_are_found(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)

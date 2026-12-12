@@ -100,6 +100,10 @@ impl Shell {
             .max(1.),
         ];
         let mut actions = Vec::new();
+        #[cfg(target_arch = "wasm32")]
+        if crate::platform::web::take_directory_open() {
+            actions.push(Action::OpenDir(crate::system::mount::ROOT.into()));
+        }
         self.background(ctx, screen, &mut actions);
         self.toolchest(ctx, &mut actions);
         actions.extend(self.window_manager.show(

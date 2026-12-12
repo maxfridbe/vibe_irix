@@ -102,6 +102,7 @@ Browser test tooling is optional and is not an application dependency:
 ```sh
 npm install --prefix Artifacts/tools/browser --cache Artifacts/build/npm-cache playwright-core@1.58.2
 NODE_PATH="$PWD/Artifacts/tools/browser/node_modules" CHROMIUM=/path/to/chrome WEB_URL=http://127.0.0.1:8091 node Tooling/web-directory-smoke.cjs
+NODE_PATH="$PWD/Artifacts/tools/browser/node_modules" CHROMIUM=/path/to/chrome WEB_URL=http://127.0.0.1:8091 node Tooling/web-phone-directory.cjs
 node Tooling/test_directory.mjs
 ```
 

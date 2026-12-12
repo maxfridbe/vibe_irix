@@ -20,6 +20,14 @@ public class NamesProbe {
   public void delete(String id){files.remove(id);}
  }
  public static void main(String[] args) throws Exception {
+  Provider generic=new Provider(){
+   public String create(String mime,String name){
+    if(!mime.equals("application/octet-stream"))throw new IllegalArgumentException("unsupported MIME");
+    return super.create(mime,name);
+   }
+  };
+  String created=DocumentNames.create(generic,"application/javascript","sample.js");
+  if(!"sample.js".equals(generic.name(created)))throw new AssertionError("Missing MIME fallback");
   Provider p=new Provider();
   for(String name:new String[]{"Database.js","sqlite.wasm"}) {
    String id=DocumentNames.create(p,"text/plain",name);

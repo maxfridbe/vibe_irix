@@ -9,7 +9,7 @@ export class DirectoryMount {
         this.flushing = false;
         this.generation = 0;
     }
-    async connect(root) {
+    async connect(root, cancelled = () => false) {
         if (this.pending.size) throw Error('Finish pending saves before changing folders.');
         const files = new Map([['/', null]]);
         let bytes = 0;
@@ -30,6 +30,8 @@ export class DirectoryMount {
             }
         }
         await walk(root, '', 0);
+        if (cancelled()) return;
+        if (this.pending.size) throw Error('Finish pending saves before changing folders.');
         this.root = root;
         this.files = files;
         this.generation++;
@@ -63,6 +65,8 @@ export class DirectoryMount {
         if (op === 'write' && exists && entry === null) throw Error('Is a directory');
         const data = op === 'mkdir' ? null : new TextEncoder().encode(text ?? '');
         this.files.set(path, data);
+        // Requeue replacements even when the previous value is being written.
+        this.pending.delete(path);
         this.pending.set(path, data);
         void this.flush();
         return null;
@@ -70,25 +74,37 @@ export class DirectoryMount {
     async flush() {
         if (this.flushing) return;
         this.flushing = true;
+        const failures = new Map();
         try {
-            while (this.pending.size) {
-                const [path, data] = this.pending.entries().next().value;
-                const parts = path.slice(1).split('/'), name = parts.pop();
-                let directory = this.root;
-                for (const part of parts) directory = await directory.getDirectoryHandle(part);
-                if (data === null) await directory.getDirectoryHandle(name, {create: true});
-                else {
-                    const file = await directory.getFileHandle(name, {create: true});
-                    const writer = await file.createWritable();
-                    try { await writer.write(data); await writer.close(); }
-                    catch (error) { await writer.abort().catch(() => {}); throw error; }
+            // Visit new writes during this pass, but retry a failed value only on a later flush.
+            for (const [path, data] of this.pending) {
+                try {
+                    await this.persist(path, data);
+                    if (this.pending.get(path) === data) this.pending.delete(path);
+                    failures.delete(path);
+                } catch (error) {
+                    failures.set(path, error.message || String(error));
                 }
-                if (this.pending.get(path) === data) this.pending.delete(path);
             }
-            this.report('Folder saves complete', false);
-        } catch (error) {
-            this.report(`File not saved to disk: ${error.message || error}. Keep this tab open and retry.`, true);
+            if (failures.size) {
+                const [path, reason] = failures.entries().next().value;
+                this.report(`${failures.size} unsaved. ${path}: ${reason}. Keep this tab open and retry.`, true);
+            } else {
+                this.report('Folder saves complete', false);
+            }
         } finally { this.flushing = false; }
+    }
+    async persist(path, data) {
+        const parts = path.slice(1).split('/'), name = parts.pop();
+        let directory = this.root;
+        for (const part of parts) directory = await directory.getDirectoryHandle(part);
+        if (data === null) await directory.getDirectoryHandle(name, {create: true});
+        else {
+            const file = await directory.getFileHandle(name, {create: true});
+            const writer = await file.createWritable();
+            try { await writer.write(data); await writer.close(); }
+            catch (error) { await writer.abort().catch(() => {}); throw error; }
+        }
     }
 }
 
@@ -122,14 +138,21 @@ export function installDirectoryUI(canvas) {
     fallback.onclick = () => { if (!loading) { panel.hidden = true; canvas.focus(); } };
     connect.onclick = async () => {
         // Must call the picker directly from a user gesture, before awaiting anything.
-        const selection = showDirectoryPicker({id: 'vibeirix', mode: 'readwrite'});
+        message.textContent = 'Waiting for folder selection…';
         loading = true; connect.disabled = true; fallback.disabled = true;
         try {
-            const selected = await selection;
+            const selected = await showDirectoryPicker({id: 'vibeirix', mode: 'readwrite'});
             const root = selected.name.toLowerCase() === 'vibeirix' ? selected : await selected.getDirectoryHandle('vibeirix', {create: true});
             message.textContent = 'Reading the Vibe IRIX folder…';
             await mount.connect(root);
-            await remember(root).catch(() => {});
+            mount.openRequested = true;
+            const status = document.getElementById('directory-status');
+            const folder = selected === root ? root.name : [selected.name, root.name].filter(Boolean).join('/');
+            status.textContent = `Connected ${folder} at /mnt/web. Only files inside this folder appear here.`;
+            status.hidden = false;
+            clearTimeout(status.hideTimer);
+            status.hideTimer = setTimeout(() => { status.hidden = true; }, 8000);
+            void remember(root).catch(() => {});
             panel.hidden = true; canvas.focus();
         } catch (error) {
             message.textContent = error.name === 'AbortError' ? 'No folder selected. Choose a folder or use browser-only storage.' : `Could not connect: ${error.message || error}`;
@@ -139,8 +162,8 @@ export function installDirectoryUI(canvas) {
     addEventListener('beforeunload', event => { if (mount.pending.size) { event.preventDefault(); event.returnValue = ''; } });
     // Restore only already-granted access. New permission always requires a gesture.
     void remember().then(async root => {
-        if (root && !prompted && await root.queryPermission({mode: 'readwrite'}) === 'granted') {
-            await mount.connect(root);
+        if (root && !prompted && await root.queryPermission({mode: 'readwrite'}) === 'granted' && !prompted) {
+            await mount.connect(root, () => prompted);
         }
     }).catch(() => {});
     return mount;

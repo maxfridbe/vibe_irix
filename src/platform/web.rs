@@ -26,6 +26,12 @@ export function directoryRequest(op, path, text) {
     return globalThis.vibeIrixDirectory?.request(op, path, text) ?? undefined;
 }
 export function directoryGeneration() { return globalThis.vibeIrixDirectory?.generation ?? 0; }
+export function takeDirectoryOpen() {
+    const mount = globalThis.vibeIrixDirectory;
+    if (!mount?.openRequested) return false;
+    mount.openRequested = false;
+    return true;
+}
 export function directoryPrompt() { globalThis.vibeIrixDirectory?.prompt(); }
 ")]
 extern "C" {
@@ -33,6 +39,8 @@ extern "C" {
     pub fn directory_request(op: &str, path: &str, text: Option<&str>) -> Option<String>;
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = directoryGeneration)]
     pub fn directory_generation() -> u32;
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = takeDirectoryOpen)]
+    pub fn take_directory_open() -> bool;
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = directoryPrompt)]
     pub fn directory_prompt();
 }
