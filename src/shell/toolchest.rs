@@ -206,20 +206,21 @@ impl Shell {
     }
     fn paint_toolchest_menu(&mut self, ui: &mut Ui, index: usize, actions: &mut Vec<Action>) {
         ui.set_width(235.);
-        for (label, kind) in entries(index) {
-            if !menu_item(ui, label).clicked() {
-                continue;
+        for (label, action) in entries(index) {
+            if menu_item(ui, label).clicked() {
+                let command = if index == 1 {
+                    let kind = self
+                        .desktop
+                        .selected_icon
+                        .and_then(|i| DESKTOP_ICONS.get(i))
+                        .map_or(AppKind::Files, |entry| entry.2);
+                    Action::Launch(kind)
+                } else {
+                    action.clone()
+                };
+                actions.push(command);
+                self.desktop.tool_menu = None;
             }
-            let kind = if index == 1 {
-                self.desktop
-                    .selected_icon
-                    .and_then(|i| DESKTOP_ICONS.get(i))
-                    .map_or(AppKind::Files, |entry| entry.2)
-            } else {
-                *kind
-            };
-            actions.push(Action::Launch(kind));
-            self.desktop.tool_menu = None;
         }
         if index == 4 {
             ui.separator();
@@ -247,32 +248,36 @@ fn drawer_indicator(p: &Painter, row: Rect) {
         Stroke::new(1.0_f32, INK),
     );
 }
-fn entries(index: usize) -> &'static [(&'static str, AppKind)] {
+fn entries(index: usize) -> &'static [(&'static str, Action)] {
+    use Action::Launch;
     match index {
         0 => &[
-            ("Open Home Directory", AppKind::Files),
-            ("Icon Catalog", AppKind::Catalog),
-            ("Customize Desktop...", AppKind::Settings),
-            ("Desk Overview", AppKind::Desks),
-            ("Unix Shell", AppKind::Console),
-            ("File System Navigator", AppKind::Navigator),
-            ("IRIS Showcase", AppKind::Showcase),
-            ("Chess", AppKind::Chess),
-            ("glteapot", AppKind::Teapot),
+            ("Open Home Directory", Launch(AppKind::Files)),
+            ("Icon Catalog", Launch(AppKind::Catalog)),
+            ("Customize Desktop...", Launch(AppKind::Settings)),
+            ("Screen Savers...", Action::ScreenSavers),
+            ("Desk Overview", Launch(AppKind::Desks)),
+            ("Unix Shell", Launch(AppKind::Console)),
+            ("File System Navigator", Launch(AppKind::Navigator)),
+            ("IRIS Showcase", Launch(AppKind::Showcase)),
+            ("Chess", Launch(AppKind::Chess)),
+            ("glteapot", Launch(AppKind::Teapot)),
         ],
-        1 => &[("Open Selected", AppKind::Files)],
+        1 => &[("Open Selected", Launch(AppKind::Files))],
         2 => &[
-            ("Markdown Navigator", AppKind::Browser),
-            ("Network Monitor", AppKind::Network),
+            ("Markdown Navigator", Launch(AppKind::Browser)),
+            ("Network Monitor", Launch(AppKind::Network)),
         ],
-        3 => &[("Find an Icon", AppKind::Catalog)],
+        3 => &[("Find an Icon", Launch(AppKind::Catalog))],
         4 => &[
-            ("System Manager", AppKind::System),
-            ("Console", AppKind::Console),
-            ("Clock", AppKind::Clock),
-            ("Audio Panel", AppKind::Audio),
-            ("Network Monitor", AppKind::Network),
+            ("System Manager", Launch(AppKind::System)),
+            ("Console", Launch(AppKind::Console)),
+            ("Clock", Launch(AppKind::Clock)),
+            ("Audio Panel", Launch(AppKind::Audio)),
+            ("SoundEditor", Launch(AppKind::SoundEditor)),
+            ("Calendar", Launch(AppKind::Calendar)),
+            ("Network Monitor", Launch(AppKind::Network)),
         ],
-        _ => &[("Quick Answers", AppKind::Help)],
+        _ => &[("Quick Answers", Launch(AppKind::Help))],
     }
 }

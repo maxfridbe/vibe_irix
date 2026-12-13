@@ -235,6 +235,12 @@ impl WindowManager {
                 let drag_rect = chrome.drag;
                 let title_text = if let Some(script) = &w.script {
                     script.spec.title.clone()
+                } else if w.kind == AppKind::SoundEditor {
+                    format!(
+                        "SoundEditor: {}{}",
+                        w.path.rsplit('/').next().unwrap_or("Untitled"),
+                        if w.dirty { " *" } else { "" }
+                    )
                 } else if w.kind == AppKind::Editor {
                     format!(
                         "Jot — {}{}",

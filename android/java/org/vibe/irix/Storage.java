@@ -114,8 +114,9 @@ public final class Storage {
                 if(child(directory,name)!=null) throw new IOException("Already exists");
                 if(DocumentsContract.createDocument(context.getContentResolver(),directory,DocumentsContract.Document.MIME_TYPE_DIR,name)==null) throw new IOException("Cannot create directory");
                 result=true;
-            } else if(operation.equals("write") || operation.equals("seed") || operation.equals("seedBytes")) {
-                boolean binary=operation.equals("seedBytes"),seed=operation.equals("seed")||binary;
+            } else if(operation.equals("write") || operation.equals("writeBytes") || operation.equals("seed") || operation.equals("seedBytes")) {
+                boolean seed=operation.equals("seed")||operation.equals("seedBytes");
+                boolean binary=operation.equals("seedBytes")||operation.equals("writeBytes");
                 if(seed && !binary && request.isNull("text")) {resolve(path,true);result=true;}
                 else {
                     String parent=path.substring(0,Math.max(0,path.lastIndexOf('/'))), name=path.substring(path.lastIndexOf('/')+1);
@@ -126,7 +127,7 @@ public final class Storage {
                         Uri legacy=child(directory,name+".txt");
                         if(legacy!=null)file=Uri.parse(DocumentNames.exact(provider,legacy.toString(),name));
                     }
-                    if(binary && (path.equals("/usr/people/guest/demo/sqlite.wasm")||path.equals("/usr/people/guest/demos/sqlite.wasm")) && file!=null && !wasmHeader(file)) {
+                    if(seed && binary && (path.equals("/usr/people/guest/demo/sqlite.wasm")||path.equals("/usr/people/guest/demos/sqlite.wasm")) && file!=null && !wasmHeader(file)) {
                         // Preserve malformed earlier text exports before replacing the bundled binary.
                         file=Uri.parse(DocumentNames.exact(provider,file.toString(),"sqlite.wasm.invalid-"+System.currentTimeMillis()+".backup"));
                         file=null;
@@ -137,7 +138,7 @@ public final class Storage {
                     boolean upgrade=seed && !binary && exists && request.opt("previous") instanceof String && matchesPrevious(file,request.getString("previous"));
                     if(!seed || !exists || upgrade) try(OutputStream output=context.getContentResolver().openOutputStream(file,"wt")) {
                         if(output==null) throw new IOException("Cannot write file");
-                        output.write(binary?android.util.Base64.decode(request.getString("bytes"),android.util.Base64.DEFAULT):request.getString("text").getBytes(StandardCharsets.UTF_8));
+                        output.write(binary?android.util.Base64.decode(request.getString(seed?"bytes":"text"),android.util.Base64.DEFAULT):request.getString("text").getBytes(StandardCharsets.UTF_8));
                     }
                     result=true;
                 }

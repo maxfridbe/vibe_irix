@@ -24,6 +24,7 @@ pub(super) fn catalog(
                     | AppKind::Console
                     | AppKind::Editor
                     | AppKind::Viewer
+                    | AppKind::SoundEditor
                     | AppKind::Showcase
                     | AppKind::Chess
                     | AppKind::Teapot
@@ -32,6 +33,7 @@ pub(super) fn catalog(
             1 => matches!(
                 a,
                 AppKind::Clock
+                    | AppKind::Calendar
                     | AppKind::Desks
                     | AppKind::Files
                     | AppKind::Catalog

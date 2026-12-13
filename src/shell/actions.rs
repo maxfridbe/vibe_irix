@@ -3,6 +3,7 @@ use super::*;
 impl Shell {
     pub(super) fn apply(&mut self, action: Action, viewport: [f32; 2]) {
         match action {
+            Action::ScreenSavers => self.saver.open = true,
             #[cfg(target_os = "android")]
             Action::AndroidRecovery => {
                 if let Err(error) = crate::platform::android::open_recovery() {

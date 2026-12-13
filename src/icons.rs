@@ -286,6 +286,37 @@ pub fn draw(p: &Painter, r: Rect, icon: Icon, selected: bool, running: bool) {
             }
             line(&[(26., 78.), (77., 78.)], ink, 2.);
         }
+        Icon::App(AppKind::Calendar) => {
+            poly(&[(16., 23.), (84., 23.), (84., 83.), (16., 83.)], dark);
+            poly(&[(12., 18.), (80., 18.), (80., 78.), (12., 78.)], light);
+            poly(
+                &[(12., 18.), (80., 18.), (80., 34.), (12., 34.)],
+                Color32::from_rgb(174, 39, 42),
+            );
+            for x in [26., 65.] {
+                line(&[(x, 11.), (x, 25.)], ink, 4.);
+            }
+            for i in 0..12 {
+                let x = 22. + (i % 4) as f32 * 14.;
+                let y = 43. + (i / 4) as f32 * 13.;
+                line(
+                    &[(x, y), (x + 6., y)],
+                    if i == 6 { Color32::RED } else { ink },
+                    4.,
+                );
+            }
+        }
+        Icon::App(AppKind::SoundEditor) => {
+            poly(&[(9., 20.), (89., 20.), (89., 79.), (9., 79.)], dark);
+            poly(&[(7., 17.), (87., 17.), (87., 76.), (7., 76.)], light);
+            for i in 0..22 {
+                let x = 13. + i as f32 * 3.2;
+                let h = 1. + (i as f32 * 1.43).sin().abs() * (12. - i as f32 * 0.39);
+                for (y, c) in [(34., Color32::DARK_GREEN), (59., Color32::DARK_BLUE)] {
+                    line(&[(x, y - h), (x, y + h)], c, 2.);
+                }
+            }
+        }
         Icon::App(AppKind::Clock) => {
             p.circle_filled(point(55., 45.), 31. * scale, dark);
             p.circle_filled(point(51., 43.), 29. * scale, light);

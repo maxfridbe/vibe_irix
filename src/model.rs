@@ -13,6 +13,8 @@ pub enum AppKind {
     Editor,
     Viewer,
     Audio,
+    SoundEditor,
+    Calendar,
     Showcase,
     ShowcaseTools,
     Script,
@@ -26,7 +28,7 @@ pub enum AppKind {
 }
 impl AppKind {
     /// Launchable applications; owned tool windows are registered separately.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 19] = [
         Self::Files,
         Self::Catalog,
         Self::Navigator,
@@ -36,6 +38,8 @@ impl AppKind {
         Self::Editor,
         Self::Viewer,
         Self::Audio,
+        Self::SoundEditor,
+        Self::Calendar,
         Self::Showcase,
         Self::Chess,
         Self::Teapot,
@@ -55,6 +59,8 @@ impl AppKind {
             Self::Console => "winterm",
             Self::Editor => "Jot",
             Self::Viewer => "SVG Image Viewer",
+            Self::SoundEditor => "SoundEditor",
+            Self::Calendar => "Calendar",
             Self::Audio => "Audio Panel",
             Self::Showcase => "IRIS Showcase",
             Self::ShowcaseTools => "Showcase Master Gizmo",
@@ -71,6 +77,10 @@ impl AppKind {
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct ShellWindow {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<crate::sound::Editor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<chrono::NaiveDate>,
     #[serde(skip)]
     pub terminal: crate::terminal::Session,
     #[serde(default)]
@@ -176,6 +186,8 @@ pub struct Desktop {
     pub slow_mode: bool,
     #[serde(default = "default_animation_speed")]
     pub animation_speed: f32,
+    #[serde(default)]
+    pub saver: crate::saver::Settings,
     pub background: usize,
     #[serde(default)]
     pub desktop_font: crate::fonts::DesktopFont,
@@ -220,6 +232,7 @@ impl Default for Desktop {
             ui_scale: 1.,
             slow_mode: false,
             animation_speed: 0.25,
+            saver: Default::default(),
             background: 0,
             desktop_font: crate::fonts::DesktopFont::default(),
             active_window_color: DEFAULT_ACTIVE_WINDOW_COLOR,
@@ -254,6 +267,7 @@ impl Desktop {
     }
     pub fn launch(&mut self, kind: AppKind) -> u64 {
         if kind != AppKind::Editor
+            && kind != AppKind::SoundEditor
             && kind != AppKind::Files
             && kind != AppKind::Viewer
             && kind != AppKind::Showcase
@@ -278,6 +292,8 @@ impl Desktop {
             AppKind::Browser => [820., 650.],
             AppKind::Network => [850., 620.],
             AppKind::Viewer => [620., 540.],
+            AppKind::Calendar => [338., 298.],
+            AppKind::SoundEditor => [752., 536.],
             AppKind::Audio => [420., 440.],
             AppKind::Showcase => [820., 650.],
             AppKind::ShowcaseTools => [300., 565.],
@@ -287,6 +303,8 @@ impl Desktop {
             _ => [540., 360.],
         };
         self.windows.push(ShellWindow {
+            sound: (kind == AppKind::SoundEditor).then(Default::default),
+            calendar: None,
             policy: Default::default(),
             fsn: Default::default(),
             script: None,
@@ -302,6 +320,25 @@ impl Desktop {
             minimized: false,
             path: if kind == AppKind::Editor {
                 self.system.new_document("Untitled.txt")
+            } else if kind == AppKind::SoundEditor {
+                let mut path = self.system.new_document("Untitled.wav");
+                let mut occupied: std::collections::HashSet<_> = self
+                    .windows
+                    .iter()
+                    .filter(|w| w.kind == AppKind::SoundEditor)
+                    .map(|w| w.path.to_lowercase())
+                    .collect();
+                if let Some((dir, _)) = path.rsplit_once('/')
+                    && let Ok(entries) = self.system.list(dir)
+                {
+                    occupied.extend(entries.into_iter().map(|(name, _)| name.to_lowercase()));
+                }
+                let mut n = 2;
+                while occupied.contains(&path.to_lowercase()) {
+                    path = self.system.new_document(&format!("Untitled-{n}.wav"));
+                    n += 1;
+                }
+                path
             } else if kind == AppKind::Showcase {
                 self.system.new_document("Untitled.showcase")
             } else if kind == AppKind::Viewer {
@@ -398,6 +435,22 @@ impl Desktop {
         }
     }
     pub fn open_file(&mut self, path: &str) {
+        if path.to_ascii_lowercase().ends_with(".wav") {
+            match self
+                .system
+                .read_bytes(path)
+                .and_then(|data| crate::sound::Editor::open(&data))
+            {
+                Ok(editor) => {
+                    let id = self.launch(AppKind::SoundEditor);
+                    let window = self.window(id);
+                    window.sound = Some(editor);
+                    window.path = path.to_owned();
+                }
+                Err(error) => self.notice = format!("SoundEditor: {error}"),
+            }
+            return;
+        }
         if crate::file_types::classify(path) == crate::file_types::FileType::Wasm {
             self.notice =
                 "WebAssembly module — open Database.ts and Run TS to use sqlite.wasm".into();

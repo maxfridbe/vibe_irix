@@ -1,9 +1,11 @@
 mod audio;
 mod browser;
+mod calendar;
 mod chess;
 mod network;
 mod script;
 mod showcase;
+mod sound;
 mod viewer;
 pub use crate::commands::{Action, FileDrag};
 use crate::{
@@ -55,6 +57,8 @@ fn content(
         AppKind::Editor => editor(ui, w, d, actions),
         AppKind::Viewer => viewer::show(ui, w, d),
         AppKind::Script | AppKind::Teapot => script::show(ui, w, d, actions),
+        AppKind::Calendar => calendar::show(ui, w),
+        AppKind::SoundEditor => sound::show(ui, w, d, actions, time),
         AppKind::Audio => audio::show(ui, &mut d.audio),
         AppKind::Showcase => showcase::show(ui, w, d, actions),
         AppKind::ShowcaseTools => showcase::gizmo::show(ui, w, d),
@@ -149,7 +153,9 @@ impl crate::application::Application for BuiltinApplication {
 }
 
 pub(crate) fn save_document(window: &mut ShellWindow, desktop: &mut Desktop) {
-    if window.kind == AppKind::Showcase {
+    if window.kind == AppKind::SoundEditor {
+        sound::save(window, desktop);
+    } else if window.kind == AppKind::Showcase {
         showcase::save(window, desktop);
     } else {
         save_editor(window, desktop);

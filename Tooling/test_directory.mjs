@@ -110,3 +110,11 @@ grant('granted');
 await new Promise(resolve => setImmediate(resolve));
 assert.equal(ui.root, null);
 assert.equal(ui.generation, 0);
+
+// WAV payloads must survive a flush and reconnect without text transcoding.
+const binary = Buffer.from([82, 73, 70, 70, 0, 255, 128, 13, 10]).toString('base64');
+assert.equal(call('writeBytes', '/sound.wav', binary).ok, null);
+while (mount.flushing) await new Promise(resolve => setTimeout(resolve, 1));
+await reloaded.connect(root);
+assert.equal(reloaded.operation('readBytes', '/sound.wav'), binary);
+assert.ok(call('writeBytes', '/notes', binary).error);

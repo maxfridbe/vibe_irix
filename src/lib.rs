@@ -26,11 +26,13 @@ pub mod model;
 pub mod network;
 pub mod platform;
 pub mod preferences;
+pub mod saver;
 pub mod scripting;
 pub mod scroll;
 pub mod selection;
 pub mod shell;
 pub mod showcase;
+pub mod sound;
 pub mod svg;
 pub mod system;
 mod vector;
@@ -77,6 +79,7 @@ pub fn run_game() {
             ..default()
         });
 
+        app.insert_non_send_resource(AudioThread);
         app.insert_resource(ClearColor(Color::srgb(0.3, 0.43, 0.58)))
             .add_plugins(EmbeddedAssetPlugin {
                 mode: PluginMode::ReplaceDefault,
@@ -103,7 +106,14 @@ pub fn run_game() {
         app.run();
     }
 }
-fn desktop_ui(mut contexts: EguiContexts, mut desktop: ResMut<DesktopResource>, time: Res<Time>) {
+// CPAL device streams must be serviced and released on the same thread.
+struct AudioThread;
+fn desktop_ui(
+    _thread: NonSend<AudioThread>,
+    mut contexts: EguiContexts,
+    mut desktop: ResMut<DesktopResource>,
+    time: Res<Time>,
+) {
     desktop
         .0
         .show_host(contexts.ctx_mut(), time.elapsed_secs_f64());

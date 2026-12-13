@@ -137,7 +137,7 @@ impl Config {
                 _ => Err("Platform mount directory is read-only".into()),
             };
         }
-        let (_, target) = self.resolve(path, matches!(op, "write" | "mkdir"))?;
+        let (_, target) = self.resolve(path, matches!(op, "write" | "writeBytes" | "mkdir"))?;
         let result: Result<Value, std::io::Error> = (|| {
             Ok(match op {
                 "list" => {
@@ -162,6 +162,13 @@ impl Config {
                 "read" => json!(fs::read_to_string(target)?),
                 "readBytes" => {
                     json!(base64::engine::general_purpose::STANDARD.encode(fs::read(target)?))
+                }
+                "writeBytes" => {
+                    let data = base64::engine::general_purpose::STANDARD
+                        .decode(text.unwrap_or_default())
+                        .map_err(std::io::Error::other)?;
+                    fs::write(target, data)?;
+                    Value::Null
                 }
                 "write" => {
                     fs::write(target, text.unwrap_or_default())?;
@@ -212,6 +219,12 @@ mod tests {
             }],
         };
         c.request("write", "/files/a.ts", Some("hello")).unwrap();
+        c.request("writeBytes", "/files/test.wav", Some("AP+A"))
+            .unwrap();
+        assert_eq!(
+            c.request("readBytes", "/files/test.wav", None).unwrap(),
+            json!("AP+A")
+        );
         assert_eq!(
             c.request("read", "/files/a.ts", None).unwrap(),
             json!("hello")
@@ -223,6 +236,10 @@ mod tests {
             assert!(c.request("read", "/files/escape/passwd", None).is_err());
         }
         c.mounts[0].read_only = true;
+        assert!(
+            c.request("writeBytes", "/files/test.wav", Some("AP+A"))
+                .is_err()
+        );
         assert!(c.request("write", "/files/a.ts", Some("no")).is_err());
         fs::remove_dir_all(root).unwrap();
     }

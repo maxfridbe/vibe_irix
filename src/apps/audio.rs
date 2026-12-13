@@ -43,8 +43,12 @@ pub(super) fn show(ui: &mut Ui, mixer: &mut crate::audio::Mixer) {
                 checkbox(ui, &mut mixer.monitor, "Monitor");
                 checkbox(ui, &mut mixer.mute, "Mute");
             });
-            ui.label("44.1 kHz • stereo test signal");
-            ui.label(if mixer.output_available {
+            ui.label(if mixer.editor_peak != [0.; 2] {
+                "SoundEditor • stereo playback"
+            } else {
+                "44.1 kHz • stereo test signal"
+            });
+            ui.label(if mixer.output_available || mixer.editor_peak != [0.; 2] {
                 "Output connected"
             } else {
                 "No audio output device; virtual meters remain available"
@@ -90,6 +94,9 @@ fn bank(
                                 levels.map(|v| v[channel]),
                             );
                             ui.label(format!("{:.0}%", gains[channel] * 100.));
+                            if let Some(db) = levels {
+                                ui.label(format!("{:.0} dB", db[channel]));
+                            }
                         });
                     }
                 });

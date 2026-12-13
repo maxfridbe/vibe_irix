@@ -59,6 +59,9 @@ pub(super) fn settings(ui: &mut Ui, d: &mut Desktop, actions: &mut Vec<Action>) 
                 "Show contents while dragging",
             );
             ui.separator();
+            if button(ui, "Screen Savers...").clicked() {
+                actions.push(Action::ScreenSavers);
+            }
             checkbox(ui, &mut d.slow_mode, "Slow workstation animation");
             slider(
                 ui,

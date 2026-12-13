@@ -8,6 +8,7 @@ pub mod clock;
 pub mod gles2_runner;
 #[cfg(any(target_os = "android", test))]
 pub(crate) mod keyboard;
+pub mod sound;
 pub mod tasks;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

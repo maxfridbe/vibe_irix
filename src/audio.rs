@@ -11,6 +11,8 @@ pub struct Mixer {
     pub test_tone: bool,
     #[serde(skip)]
     pub output_available: bool,
+    #[serde(skip)]
+    pub editor_peak: [f32; 2],
 }
 impl Default for Mixer {
     fn default() -> Self {
@@ -22,6 +24,7 @@ impl Default for Mixer {
             meter: true,
             test_tone: false,
             output_available: false,
+            editor_peak: [0.; 2],
         }
     }
 }
@@ -47,7 +50,15 @@ impl Mixer {
         } else {
             0.
         };
-        (20. * (0.2 * gain / std::f32::consts::SQRT_2).max(0.001).log10()).max(-60.)
+        let signal = if output && !self.mute {
+            self.editor_peak[channel] * self.output[channel]
+        } else {
+            0.
+        };
+        20. * signal
+            .max(0.2 * gain / std::f32::consts::SQRT_2)
+            .max(0.001)
+            .log10()
     }
 }
 /// One second of stereo PCM. One channel carries a sine, the other is silent.

@@ -20,6 +20,7 @@ pub enum Action {
     SwitchDesk(usize),
     Tile,
     Cascade,
+    ScreenSavers,
     ToggleKeyboard,
     Shutdown,
 }

@@ -21,6 +21,7 @@ pub struct Shell {
     pending_shutdown: bool,
     osk: osk::OnScreenKeyboard,
     styled: bool,
+    saver: crate::saver::Controller,
     preferences: crate::preferences::Autosave,
     last_icon_size: Option<f32>,
     last_viewport: Option<Vec2>,
@@ -59,6 +60,30 @@ impl Shell {
         self.show_inner(ctx, time, false);
     }
     fn show_inner(&mut self, ctx: &Context, time: f64, standalone: bool) {
+        crate::platform::sound::reap();
+        self.desktop.audio.editor_peak = [0.; 2];
+        for w in &mut self.desktop.windows {
+            let Some(editor) = &mut w.sound else { continue };
+            if editor.capture.is_some()
+                && (w.minimized
+                    || !w.sticky && w.desk != self.desktop.desk
+                    || self.pending_close == Some(w.id))
+            {
+                w.dirty |= editor.finish_capture(time, &self.desktop.audio);
+            }
+            if let Some(player) = &editor.transport {
+                player.update(&self.desktop.audio, editor.repeat);
+                if !player.recording() && !player.finished() {
+                    let pos = player.cursor();
+                    let end = (pos + 256).min(editor.frames.len());
+                    for frame in &editor.frames[pos..end] {
+                        for (peak, sample) in self.desktop.audio.editor_peak.iter_mut().zip(frame) {
+                            *peak = peak.max(sample.unsigned_abs() as f32 / 32768.);
+                        }
+                    }
+                }
+            }
+        }
         if !self.styled {
             style(ctx);
             self.styled = true;
@@ -69,6 +94,9 @@ impl Shell {
             let size = ctx.screen_rect().size() * self.desktop.ui_scale;
             self.preferences
                 .update(&mut self.desktop, [size.x, size.y], time);
+        }
+        if self.saver.cover(ctx, time, self.desktop.saver) {
+            return;
         }
         crate::animation::tick(ctx, self.desktop.slow_mode, self.desktop.animation_speed);
         crate::fonts::install(ctx, self.desktop.desktop_font);
@@ -126,6 +154,7 @@ impl Shell {
             ctx.move_to_top(LayerId::new(Order::Middle, Id::new(("irix-window", id))));
         }
         self.confirmations(ctx);
+        self.saver.panel(ctx, time, &mut self.desktop.saver);
         let strip_h = if self.desktop.large_controls {
             58.
         } else {

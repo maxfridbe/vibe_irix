@@ -15,6 +15,35 @@ watch the view settle over the folder you selected.
 
 ![File System Navigator showing the 3D directory landscape](screenshots/fsn-plane.png)
 
+## Screen Savers
+
+Open **Toolchest → Desktop → Screen Savers…** or use **Desktop Settings**.
+Pick a display to preview it, then choose **Start now**. Move the pointer,
+tap or press a key to return. **Start after** sets the idle delay and defaults
+to **Off**. The saver covers Vibe IRIX only. Your device still controls locking
+and power management.
+
+![Screen Savers panel previewing Diatoms](screenshots/screen-savers.png)
+
+[Explore the 15 displays and their IRIX history](docs/SCREEN-SAVERS.md).
+
+## SoundEditor, Audio Panel and Calendar
+
+Open these tools from **Toolchest → System**.
+
+- **SoundEditor** starts with a sample clip. Drag across either waveform to
+  select a passage, then play, trim, reverse, normalize or fade it. Double-click
+  a WAV in Directory View to edit your own audio. The editor reads mono or
+  stereo 16-bit PCM WAVs up to 1,440,000 frames (30 seconds at 48 kHz) and saves
+  stereo WAVs. Record uses a test tone unless you select Microphone on desktop.
+- **Audio Panel** adjusts left and right levels and shows stereo meters.
+  Use Mute to silence playback. On Android, enable hardware audio in the
+  launcher for SoundEditor playback.
+- **Calendar** opens to the local date. Browse months with the arrows and
+  choose Today to return.
+
+![SoundEditor with stereo waveforms alongside Calendar and Audio Panel](screenshots/irix-apps.png)
+
 ## The Indigo Magic desktop
 
 Vibe IRIX recreates SGI’s workstation desktop in Rust, from the sculpted

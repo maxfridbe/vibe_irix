@@ -59,11 +59,13 @@ export class DirectoryMount {
             for (let i = 0; i < entry.length; i += 8192) binary += String.fromCharCode(...entry.subarray(i, i + 8192));
             return btoa(binary);
         }
-        if (op !== 'write' && op !== 'mkdir') throw Error('Unsupported directory operation');
+        if (op !== 'write' && op !== 'writeBytes' && op !== 'mkdir') throw Error('Unsupported directory operation');
         if (path === '/' || this.files.get(parent) !== null) throw Error('Parent directory does not exist');
         if (op === 'mkdir' && exists) throw Error('File already exists');
-        if (op === 'write' && exists && entry === null) throw Error('Is a directory');
-        const data = op === 'mkdir' ? null : new TextEncoder().encode(text ?? '');
+        if (op !== 'mkdir' && exists && entry === null) throw Error('Is a directory');
+        const data = op === 'mkdir' ? null : op === 'writeBytes'
+            ? Uint8Array.from(atob(text), ch => ch.charCodeAt(0))
+            : new TextEncoder().encode(text ?? '');
         this.files.set(path, data);
         // Requeue replacements even when the previous value is being written.
         this.pending.delete(path);

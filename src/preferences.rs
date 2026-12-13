@@ -25,6 +25,7 @@ pub struct Preferences {
     show_contents_while_dragging: bool,
     pub slow_mode: bool,
     pub animation_speed: f32,
+    saver: crate::saver::Settings,
 }
 impl Default for Preferences {
     fn default() -> Self {
@@ -41,6 +42,7 @@ impl Default for Preferences {
             show_contents_while_dragging: true,
             slow_mode: false,
             animation_speed: 0.25,
+            saver: Default::default(),
         }
     }
 }
@@ -59,6 +61,7 @@ impl Preferences {
             show_contents_while_dragging: d.show_contents_while_dragging,
             slow_mode: d.slow_mode,
             animation_speed: d.animation_speed,
+            saver: d.saver,
         }
     }
     pub fn apply(&self, d: &mut Desktop) {
@@ -74,6 +77,7 @@ impl Preferences {
         d.show_contents_while_dragging = self.show_contents_while_dragging;
         d.slow_mode = self.slow_mode;
         d.animation_speed = self.animation_speed;
+        d.saver = self.saver;
     }
     pub fn encode(&self) -> String {
         let mut text = String::from(

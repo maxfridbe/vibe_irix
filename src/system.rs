@@ -334,6 +334,21 @@ impl VirtualSystem {
             Ok(())
         }
     }
+    pub fn write_bytes(&mut self, path: &str, bytes: Vec<u8>) -> Result<(), String> {
+        use base64::Engine;
+        let path = normalize("/", path);
+        if mount::local_path(&path).is_some() {
+            mount::request(
+                "writeBytes",
+                &path,
+                Some(&base64::engine::general_purpose::STANDARD.encode(bytes)),
+            )?;
+        } else {
+            self.write(&path, "")?;
+            self.binary_files.insert(path, bytes);
+        }
+        Ok(())
+    }
     pub fn new_document(&self, name: &str) -> String {
         let directory = if self.read_only {
             &mount::writable_directory()
