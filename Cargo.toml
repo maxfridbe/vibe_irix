@@ -1,7 +1,7 @@
 [package]
 license = "MIT"
 name = "vibe_irix"
-version = "26.12.12+rev.0"
+version = "26.12.13+rev.0"
 edition = "2024"
 
 [dependencies]
@@ -74,7 +74,7 @@ name = "vibe_irix"
 path = "src/main.rs"
 
 # Size-optimized profile used ONLY by the browser build (build_web.sh / CI
-# web job). Native platforms keep the default speed-optimized release.
+# web job). Android overrides release settings in Tooling/build-phone.sh.
 [profile.wasm-release]
 inherits = "release"
 opt-level = "z"
@@ -85,7 +85,7 @@ codegen-units = 1
 [package.metadata.android]
 package = "org.vibe.irix"
 label = "Vibe IRIX"
-assets = "assets"
+# The native library embeds the asset tree. Only Android resources need aapt.
 resources = "assets/android-res"
 
 # Development signing is supplied by Tooling/build-phone.sh from the local home directory.

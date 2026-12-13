@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 import re
 from version import formats, parse
 from package_notices import package as package_notices
-from apk_checks import check_resource_table, check_static_cpp_symbols, check_js_value_representation
+from apk_checks import check_embedded_assets, check_resource_table, check_static_cpp_symbols, check_js_value_representation
 from android_targets import ANDROID_TARGETS, check_apk_abi
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
         symbols = subprocess.check_output([str(ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf'), '--dyn-syms', '--wide', str(library)], text=True)
         check_static_cpp_symbols(symbols)
         print('Native C++ runtime: no unresolved required symbols')
-        notices = package_notices(work / "notices")
+        notices = package_notices(work / "notices", android=True)
         with zipfile.ZipFile(work / 'unsigned.apk', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as packed:
             for entry in apk.infolist():
                 if entry.filename == 'classes.dex' or entry.filename.startswith(('META-INF/', 'res/')) or entry.filename in replacement:
@@ -102,7 +102,13 @@ with tempfile.TemporaryDirectory(prefix='irix-apk-') as work:
 subprocess.run([str(build_tools / 'apksigner'), 'verify', '--verbose', str(destination)], check=True)
 check_resource_table(destination)
 with zipfile.ZipFile(destination) as apk:
-    check_apk_abi(apk.namelist(), args.arch)
+    shipped_library = check_apk_abi(apk.namelist(), args.arch)
+    assets = root / "assets"
+    embedded = [*sorted((assets / "fonts").glob("*.ttf")),
+                assets / "branding/logo.png", assets / "wasm/sqlite3.wasm"]
+    check_embedded_assets(apk, shipped_library,
+                          ((path.relative_to(assets).as_posix(), path.read_bytes()) for path in embedded))
+print('Verified embedded fonts, logo and SQLite without loose copies')
 print('Resource table: uncompressed and four-byte aligned')
 final_badging = subprocess.check_output([aapt, 'dump', 'badging', str(destination)], text=True)
 assert f"versionName='{version}'" in final_badging and f"versionCode='{version_code}'" in final_badging

@@ -128,8 +128,12 @@ Open **Actions → Build packages** and choose a run to download its artifacts.
 Pushes to main, version tags, pull requests and manual runs start seven independent
 Ubuntu jobs. Each download contains the versioned package and SHA256SUMS.
 Extract the outer artifact ZIP and run `sha256sum --check SHA256SUMS` there.
-Artifacts expire after 14 days. The jobs use lighter release optimization and
-disable LTO to fit hosted runners. Each Android job uses a disposable development
+Artifacts expire after 14 days. Desktop and web jobs disable LTO to fit hosted
+runners. Android releases use Rust size optimization (`z`), ThinLTO and eight
+codegen units both locally and in CI. The APK check verifies the fonts, logo
+and SQLite module are embedded in the native library without loose copies.
+The Android package retains the full BusyBox source tar stream with XZ compression.
+Each Android job uses a disposable development
 key. Updates signed by a different key require uninstalling the previous build,
 which removes its local data.
 

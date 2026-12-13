@@ -1,6 +1,16 @@
-"""Android 11+ resource tables must be stored and four-byte aligned."""
+"""Validation of shipped Android packages and native libraries."""
 import struct
 import zipfile
+
+def check_embedded_assets(apk, library_name, assets):
+    """Check that large runtime assets ship inside the ELF without loose copies."""
+    library = apk.read(library_name)
+    for relative, data in assets:
+        if "assets/" + relative in apk.namelist():
+            raise ValueError(f"Redundant APK asset: {relative}")
+        if data not in library:
+            raise ValueError(f"Missing embedded asset: {relative}")
+
 
 def check_js_value_representation(library):
     """Reject the known incompatible Boa path in the actual shipped ELF."""

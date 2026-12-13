@@ -27,6 +27,12 @@ if sys.argv[1] not in ANDROID_TARGETS:
 print(ANDROID_TARGETS[sys.argv[1]][1])
 PY
 )"
+# Limit these overrides to Android releases, including on hosted runners.
+if (( ${#build_flags[@]} )); then
+    export CARGO_PROFILE_RELEASE_OPT_LEVEL=z
+    export CARGO_PROFILE_RELEASE_LTO=thin
+    export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8
+fi
 cargo metadata --locked --no-deps --format-version 1 > /dev/null
 lock_before="$(sha256sum Cargo.lock)"
 cargo apk build "${build_flags[@]}" --lib --target "$triple"

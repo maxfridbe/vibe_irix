@@ -1,11 +1,40 @@
+import gzip
+import hashlib
+import lzma
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from apk_checks import check_resource_table, check_static_cpp_symbols, check_js_value_representation
+from apk_checks import check_embedded_assets, check_resource_table, check_static_cpp_symbols, check_js_value_representation
+from package_notices import ROOT, package
 from android_targets import ANDROID_TARGETS, check_apk_abi
 
 class ApkChecks(unittest.TestCase):
+    def test_android_keeps_complete_busybox_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            busybox = package(directory, android=True) / 'busybox'
+            archive = (busybox / 'source.tar.xz').read_bytes()
+            original = (ROOT / 'vendor/busybox/source.tar.gz').read_bytes()
+            self.assertEqual(lzma.decompress(archive), gzip.decompress(original))
+            self.assertFalse((busybox / 'source.tar.gz').exists())
+            self.assertIn('source.tar.xz', (busybox / 'README.md').read_text())
+            self.assertIn(hashlib.sha256(archive).hexdigest() + '  source.tar.xz',
+                          (busybox / 'SHA256SUMS').read_text())
+
+    def test_embedded_assets_have_no_loose_copies(self):
+        name = 'lib/arm64-v8a/libvibe_irix.so'
+        assets = [('fonts/test.ttf', b'font data')]
+        with tempfile.TemporaryDirectory() as directory:
+            with zipfile.ZipFile(Path(directory) / 'app.apk', 'w') as apk:
+                apk.writestr(name, b'ELF font data')
+                apk.writestr('assets/third-party/LICENSE', b'license')
+                check_embedded_assets(apk, name, assets)
+                with self.assertRaisesRegex(ValueError, 'Missing embedded'):
+                    check_embedded_assets(apk, name, [('logo.png', b'missing')])
+                apk.writestr('assets/fonts/test.ttf', b'font data')
+                with self.assertRaisesRegex(ValueError, 'Redundant'):
+                    check_embedded_assets(apk, name, assets)
+
     def test_package_must_match_requested_abi(self):
         for architecture, (abi, _) in ANDROID_TARGETS.items():
             library = f'lib/{abi}/libvibe_irix.so'
