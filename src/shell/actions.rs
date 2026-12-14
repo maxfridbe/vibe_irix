@@ -135,6 +135,9 @@ impl Shell {
             Action::ToggleKeyboard => {
                 self.osk.toggle();
             }
+            Action::ExitApp => {
+                exit_to_launcher();
+            }
             Action::Shutdown => {
                 self.pending_shutdown = true;
             }
@@ -179,23 +182,16 @@ impl Shell {
             return;
         }
         confirmation_window("System Shutdown").show(ctx, |ui| {
-            ui.label("Shut down the workstation now?");
+            ui.label("Exit Vibe IRIX or shut down the device?");
             ui.add_space(6.);
             ui.horizontal(|ui| {
-                if button(ui, "Shut Down").clicked() {
+                if button(ui, "Exit to Launcher").clicked() {
                     self.pending_shutdown = false;
-                    #[cfg(target_os = "android")]
-                    {
-                        let _ = std::thread::spawn(|| {
-                            let _ = std::process::Command::new("/system/xbin/su")
-                                .args(["0", "sh", "-c", "svc power shutdown || reboot -p"])
-                                .status();
-                        });
-                    }
-                    #[cfg(not(target_os = "android"))]
-                    {
-                        std::process::exit(0);
-                    }
+                    exit_to_launcher();
+                }
+                if button(ui, "Power Off").clicked() {
+                    self.pending_shutdown = false;
+                    power_off_device();
                 }
                 if button(ui, "Cancel").clicked() {
                     self.pending_shutdown = false;
@@ -299,4 +295,57 @@ fn confirmation_window(title: &str) -> Window<'_> {
         .resizable(false)
         .order(Order::Foreground)
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
+}
+
+/// Restores the Frame 159K Launcher overlay and exits Vibe IRIX cleanly.
+fn exit_to_launcher() {
+    #[cfg(target_os = "android")]
+    {
+        let _ = std::process::Command::new("/system/xbin/su")
+            .args([
+                "0",
+                "am",
+                "broadcast",
+                "-a",
+                "com.vibecoding.frame159klauncher.SET_OVERLAY_VISIBLE",
+                "--ez",
+                "visible",
+                "true",
+            ])
+            .status();
+        let _ = std::process::Command::new("/system/xbin/su")
+            .args([
+                "0",
+                "am",
+                "start",
+                "-a",
+                "android.intent.action.MAIN",
+                "-c",
+                "android.intent.category.HOME",
+            ])
+            .status();
+    }
+    std::process::exit(0);
+}
+
+/// Powers off the rooted Android device cleanly (direct `su 0` args, no `sh -c`).
+fn power_off_device() {
+    #[cfg(target_os = "android")]
+    {
+        let _ = std::thread::spawn(|| {
+            let ok = std::process::Command::new("/system/xbin/su")
+                .args(["0", "svc", "power", "shutdown"])
+                .status()
+                .is_ok_and(|s| s.success());
+            if !ok {
+                let _ = std::process::Command::new("/system/xbin/su")
+                    .args(["0", "reboot", "-p"])
+                    .status();
+            }
+        });
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        std::process::exit(0);
+    }
 }

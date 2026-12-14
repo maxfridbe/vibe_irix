@@ -22,6 +22,7 @@ pub enum Action {
     Cascade,
     ScreenSavers,
     ToggleKeyboard,
+    ExitApp,
     Shutdown,
 }
 /// A virtual-file reference, never a host path or executable command.

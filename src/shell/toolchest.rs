@@ -233,6 +233,10 @@ impl Shell {
                 actions.push(Action::ToggleKeyboard);
                 self.desktop.tool_menu = None;
             }
+            if menu_item(ui, "Exit to Launcher").clicked() {
+                actions.push(Action::ExitApp);
+                self.desktop.tool_menu = None;
+            }
             if menu_item(ui, "Shutdown...").clicked() {
                 actions.push(Action::Shutdown);
                 self.desktop.tool_menu = None;
