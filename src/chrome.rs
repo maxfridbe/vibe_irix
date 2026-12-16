@@ -8,6 +8,84 @@ const LOW: Color32 = Color32::from_rgb(103, 101, 85);
 const FRAME: f32 = 7.;
 const CORNER: f32 = 31.;
 
+// Keep one strip per focus state, shared across all windows and sizes.
+// Even-length chunks preserve the pattern without requiring sampler repeat.
+const STRIP: usize = 1024;
+
+fn stipple_texture(ctx: &Context, focused: bool, high: Color32, low: Color32) -> TextureId {
+    let key = Id::new(("4dwm-stipple", focused));
+    let colors = [high, low];
+    type Cached = ([Color32; 2], TextureHandle);
+    if let Some((previous, texture)) = ctx.data(|d| d.get_temp::<Cached>(key))
+        && previous == colors
+    {
+        return texture.id();
+    }
+    let image = ColorImage {
+        size: [STRIP, 4],
+        pixels: (0..4 * STRIP)
+            .map(|i| colors[(i + i / STRIP) % 2])
+            .collect(),
+    };
+    let texture = ctx.load_texture("4dwm-stipple", image, TextureOptions::NEAREST);
+    let id = texture.id();
+    ctx.data_mut(|d| d.insert_temp(key, (colors, texture)));
+    id
+}
+
+fn stipple_mesh(r: Rect, texture: TextureId) -> Mesh {
+    let mut mesh = Mesh::with_texture(texture);
+    // Reflect the pattern on the far edges. The side strips skip the corners.
+    for vertical in [false, true] {
+        let (length, inset) = if vertical {
+            (r.height(), 6.)
+        } else {
+            (r.width(), 2.)
+        };
+        let length = length.floor() - 2. * inset;
+        let mut start = 0.;
+        while start < length {
+            let span = (length - start).min(STRIP as f32);
+            for far in [false, true] {
+                let origin = if vertical {
+                    pos2(
+                        if far { r.right() - 6. } else { r.left() + 2. },
+                        r.top() + inset + start,
+                    )
+                } else {
+                    pos2(
+                        r.left() + inset + start,
+                        if far { r.bottom() - 6. } else { r.top() + 2. },
+                    )
+                };
+                let size = if vertical {
+                    vec2(4., span)
+                } else {
+                    vec2(span, 4.)
+                };
+                let first = mesh.vertices.len();
+                mesh.add_rect_with_uv(
+                    Rect::from_min_size(origin, size),
+                    Rect::ZERO,
+                    Color32::WHITE,
+                );
+                for vertex in &mut mesh.vertices[first..] {
+                    let delta = vertex.pos - origin;
+                    let (along, across) = if vertical {
+                        (delta.y, delta.x)
+                    } else {
+                        (delta.x, delta.y)
+                    };
+                    let v = across / 4.;
+                    vertex.uv = pos2(along / STRIP as f32, if far { 1. - v } else { v });
+                }
+            }
+            start += span;
+        }
+    }
+    mesh
+}
+
 pub struct Chrome {
     active_color: Color32,
     pub outer: Rect,
@@ -75,37 +153,8 @@ impl Chrome {
         p.rect_filled(r, 0., face);
         edge(p, r, high, EDGE);
         edge(p, r.shrink(1.), high, low);
-        // Fine two-tone stippling follows the seven-pixel frame on all sides.
-        let mut mesh = Mesh::default();
-        for band in 2..6 {
-            for x in 2..(r.width() as usize).saturating_sub(2) {
-                let shade = if (x + band) % 2 == 0 {
-                    high
-                } else {
-                    low.lerp_to_gamma(face, 0.45)
-                };
-                for y in [band as f32, r.height() - 1. - band as f32] {
-                    mesh.add_colored_rect(
-                        Rect::from_min_size(r.min + vec2(x as f32, y), vec2(1., 1.)),
-                        shade,
-                    );
-                }
-            }
-            for y in 6..(r.height() as usize).saturating_sub(6) {
-                let shade = if (y + band) % 2 == 0 {
-                    high
-                } else {
-                    low.lerp_to_gamma(face, 0.45)
-                };
-                for x in [band as f32, r.width() - 1. - band as f32] {
-                    mesh.add_colored_rect(
-                        Rect::from_min_size(r.min + vec2(x, y as f32), vec2(1., 1.)),
-                        shade,
-                    );
-                }
-            }
-        }
-        p.add(Shape::mesh(mesh));
+        let texture = stipple_texture(p.ctx(), focused, high, low.lerp_to_gamma(face, 0.45));
+        p.add(Shape::mesh(stipple_mesh(r, texture)));
         edge(p, r.shrink(FRAME - 1.), EDGE, high);
         // Engraved transverse seams divide the frame into four L-shaped grips.
         for x in [r.left() + CORNER, r.right() - CORNER] {
@@ -295,4 +344,54 @@ pub fn resize_regions(r: Rect, touch: bool) -> Vec<(Rect, [f32; 2], CursorIcon)>
         }
     }
     regions
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stipple_is_shared_until_the_palette_changes() {
+        let ctx = Context::default();
+        let active = stipple_texture(&ctx, true, HIGH, LOW);
+        let inactive = stipple_texture(&ctx, false, HIGH, FACE);
+        assert_ne!(active, inactive);
+        assert_eq!(active, stipple_texture(&ctx, true, HIGH, LOW));
+        assert_ne!(active, stipple_texture(&ctx, true, HIGH, Color32::RED));
+        assert_eq!(inactive, stipple_texture(&ctx, false, HIGH, FACE));
+    }
+
+    #[test]
+    fn stipple_preserves_pixel_parity_across_tiles_and_corners() {
+        let r = Rect::from_min_size(pos2(5., 3.), vec2(1133., 1057.));
+        let mesh = stipple_mesh(r, TextureId::Managed(1));
+        assert_eq!(mesh.vertices.len(), 32);
+        assert_eq!(mesh.indices.len(), 48);
+        let mut pixels = std::collections::HashSet::new();
+        for quad in mesh.vertices.chunks_exact(4) {
+            let size = quad[3].pos - quad[0].pos;
+            for x in 0..size.x as usize {
+                for y in 0..size.y as usize {
+                    let u = (x as f32 + 0.5) / size.x;
+                    let v = (y as f32 + 0.5) / size.y;
+                    let uv =
+                        quad[0].uv + (quad[1].uv - quad[0].uv) * u + (quad[2].uv - quad[0].uv) * v;
+                    let pos = quad[0].pos + vec2(x as f32, y as f32);
+                    assert!(pixels.insert((pos.x as i32, pos.y as i32)));
+                    let offset = pos - r.min;
+                    let edge = r.max - pos - Vec2::splat(1.);
+                    // Top and bottom bands own all four corners.
+                    let (along, band) = if offset.y.min(edge.y) < 6. {
+                        (offset.x, offset.y.min(edge.y))
+                    } else {
+                        (offset.y, offset.x.min(edge.x))
+                    };
+                    assert!((2.0..6.0).contains(&band));
+                    let texel = (uv.x * STRIP as f32) as usize + (uv.y * 4.) as usize;
+                    assert_eq!(texel % 2, (along as usize + band as usize) % 2);
+                }
+            }
+        }
+        assert_eq!(pixels.len(), 8 * (1133 - 4 + 1057 - 12));
+    }
 }
